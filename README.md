@@ -1,22 +1,22 @@
-# DEAD ZONE: APOCALYPSE
+# DEAD ZONE — APOCALYPSE
 
-Mobile-first top-down zombie survival game.
+## Rebuild 001 — Foundation
+A clean mobile-first Canvas 2D foundation. The previous implementation remains available in Git history.
 
-## Rendering engine — Build 011
-- Lightweight Canvas 2D renderer; no Three.js/WebGL scene graph.
-- High-detail top-down city blocks, roads, weathered rooftops, abandoned vehicles, trees and street props.
-- Camera follows the survivor through a large city map.
-- Procedurally drawn survivor and infected sprites with shadows, layered clothing, hit flashes and weapon details.
-- Gunfire tracers, muzzle flashes, impact particles and persistent blood marks.
-- Rendering resolution is capped for mobile performance.
+### New foundation
+- Fixed city grid with clearly separated road corridors, sidewalks and building parcels.
+- Building footprints are solid and share their geometry with player/zombie collision checks.
+- Abandoned vehicles are generated only on road lanes and block movement.
+- Crosswalks, curbs, lane markings and distinct asphalt/concrete surfaces.
+- Mobile-first portrait layout with right-side movement joystick and left-side fire/reload.
+- Lightweight Canvas renderer with capped device pixel ratio.
 
-## Controls
-- Right-side movement joystick.
-- Left-side hold-to-fire button.
-- Separate reload button.
-- Desktop: WASD, mouse aim, Space to shoot, R to reload.
+### Current scope
+This is the foundation pass: city layout, movement, collision, basic combat, health and ammunition. Interior spaces, mission progression, day/night and persistent saves are not yet implemented.
 
-## Gameplay retained
-- Health, ammunition, reload timing, zombie variants, chasing behavior, hit points, kills and threat indicator.
-- Zombies remain in the world after defeat.
-- This is an incremental engine migration. Actual device performance and visual quality still require testing on the target Android phone.
+### Controls
+- Mobile: right joystick to move; hold FIRE to shoot; RELOAD above FIRE.
+- Desktop: WASD to move, mouse to aim, Space to shoot, R to reload.
+
+### Test status
+Code has been committed to GitHub. Real-device visual, collision and performance testing is still required.
