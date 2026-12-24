@@ -214,7 +214,7 @@ function update(dt){elapsed+=dt;shotDelay=Math.max(0,shotDelay-dt);if(toastTime>
  if((z.stun||0)<=0)moveActor(z,vx/vl*z.speed*dt,vy/vl*z.speed*dt,13);
  z.a=Math.atan2(dx,-dy);
  // Soft physical push apart if two bodies still overlap.
- for(const other of zombies){if(other===z||!other.alive)continue;const ax=z.x-other.x,ay=z.y-other.y,ad=hypot(ax,ay);if(ad>0&&ad<34){const push=(34-ad)*.22;z.x+=ax/ad*push;z.y+=ay/ad*push}}
+ for(const other of zombies){if(other===z||!other.alive)continue;const ax=z.x-other.x,ay=z.y-other.y,ad=hypot(ax,ay);if(ad>0&&ad<34){const push=(34-ad)*.22;moveActor(z,ax/ad*push,ay/ad*push,13)}}
  if(d<=38&&player.invuln<=0){player.hp=Math.max(0,player.hp-8);player.invuln=.48;$('healthfill').style.width=player.hp+'%';if(!player.hp){dead=true;toast('زامبی‌ها تو را محاصره کردند');$('objective').querySelector('span').textContent='برای شروع دوباره صفحه را بارگذاری کن.'}}
  z.hit=Math.max(0,z.hit-dt);z.stun=Math.max(0,(z.stun||0)-dt)
 }
