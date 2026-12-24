@@ -154,7 +154,7 @@ function drawCar(c){
 function drawProp(p){const x=sx(p.x),y=sy(p.y);ctx.save();ctx.translate(x,y);if(p.kind==='tree'){ctx.fillStyle='#202a27';ctx.beginPath();ctx.ellipse(3,8,19*p.scale,15*p.scale,0,0,7);ctx.fill();const g=ctx.createRadialGradient(-7,-8,2,0,0,24*p.scale);g.addColorStop(0,'#78856b');g.addColorStop(.6,'#465b49');g.addColorStop(1,'#26392f');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,22*p.scale,0,7);ctx.fill()}else if(p.kind==='lamp'){ctx.strokeStyle='#252b29';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-17);ctx.stroke();ctx.fillStyle='#d6c18d';ctx.beginPath();ctx.arc(0,-19,4,0,7);ctx.fill()}else{ctx.fillStyle='#544d40';roundRect(-8,-5,17,10,2,true);ctx.fillStyle='#292f2c';ctx.fillRect(-5,-3,9,2)}ctx.restore()}
 function drawHuman(o,isPlayer){
  const x=sx(o.x),y=sy(o.y),brute=!isPlayer&&o.type===2,fast=!isPlayer&&o.type===1;
- ctx.save();ctx.translate(x,y);ctx.rotate(o.a);ctx.scale(brute?1.18:fast?.94:1,brute?1.18:fast?.94:1);
+ ctx.save();ctx.translate(x,y);ctx.rotate(o.a);ctx.scale(brute?1.18:fast?0.94:1,brute?1.18:fast?0.94:1);
  ctx.fillStyle='rgba(0,0,0,.48)';ctx.beginPath();ctx.ellipse(3,5,17,23,0,0,Math.PI*2);ctx.fill();
  if(isPlayer){ctx.fillStyle='#202a25';ctx.strokeStyle='#111916';ctx.lineWidth=1.5;roundRect(-8,7,16,13,4,true);ctx.strokeRect(-6,9,12,8);ctx.fillStyle='#58644d';roundRect(-7,8,14,10,3,true);ctx.strokeStyle='#a1a78d';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-4,9);ctx.lineTo(-4,17);ctx.moveTo(4,9);ctx.lineTo(4,17);ctx.stroke()}
  const swing=Math.sin(elapsed*11+(o.walkPhase||0))*1.8;
