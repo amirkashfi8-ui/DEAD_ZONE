@@ -1,18 +1,32 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js';
 const $=id=>document.getElementById(id),scene=new THREE.Scene();
-scene.background=new THREE.Color(0x10171b);scene.fog=new THREE.FogExp2(0x10171b,.009);
+scene.background=new THREE.Color(0x45545a);scene.fog=new THREE.FogExp2(0x45545a,.0065);
 const camera=new THREE.PerspectiveCamera(43,innerWidth/innerHeight,.1,240);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.28;$('game').appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xb9d2dc,0x202426,1.65));
+renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.42;$('game').appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdce9ed,0x3c3931,2.0));
 scene.add(new THREE.AmbientLight(0x87969a,.42));
-const sun=new THREE.DirectionalLight(0xc0d0d5,2.3);sun.position.set(-18,28,14);sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);sun.shadow.camera.left=-38;sun.shadow.camera.right=38;sun.shadow.camera.top=38;sun.shadow.camera.bottom=-38;sun.shadow.bias=-.00025;scene.add(sun);
+const sun=new THREE.DirectionalLight(0xffdfbd,2.8);sun.position.set(-18,28,14);sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);sun.shadow.camera.left=-38;sun.shadow.camera.right=38;sun.shadow.camera.top=38;sun.shadow.camera.bottom=-38;sun.shadow.bias=-.00025;scene.add(sun);
 const fill=new THREE.DirectionalLight(0x718a99,.72);fill.position.set(18,12,-18);scene.add(fill);
 const alarm=new THREE.PointLight(0xb72d34,28,22,2);alarm.position.set(-8,4,-5);scene.add(alarm);
 const mat=(c,r=.82,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
 const M={road:mat(0x171d20,.96),concrete:mat(0x343b3c),dark:mat(0x101719),cloth:mat(0x303b3c),skin:mat(0x9a927f),rust:mat(0x573b35),glass:new THREE.MeshStandardMaterial({color:0x26373c,emissive:0x172b32,roughness:.3}),metal:mat(0x657176,.38,.7),armor:mat(0x20292b,.7,.18),strap:mat(0x665746),wound:mat(0x5b2024,.92),zskin:mat(0x68705f),zcloth:mat(0x35312e),pants:mat(0x292d2a),blood:mat(0x741d24,.65)};
+function makeSurface(base,kind){
+ const c=document.createElement('canvas');c.width=512;c.height=512;const x=c.getContext('2d');x.fillStyle=base;x.fillRect(0,0,512,512);
+ let seed=kind==='road'?47:kind==='wall'?91:137;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+ const count=kind==='road'?6500:4200;
+ for(let i=0;i<count;i++){const q=rnd(),px=rnd()*512,py=rnd()*512,z=1+rnd()*(kind==='road'?3:5);x.globalAlpha=.04+rnd()*.16;x.fillStyle=q>.5?'#e1d8c8':'#090d0e';x.fillRect(px,py,z,z)}
+ if(kind==='wall'){x.globalAlpha=.2;x.strokeStyle='#151b1c';x.lineWidth=2;for(let y=42;y<512;y+=86){x.beginPath();x.moveTo(0,y);x.lineTo(512,y+(rnd()-.5)*8);x.stroke()}for(let i=0;i<20;i++){x.globalAlpha=.12;x.fillStyle='#101617';x.fillRect(rnd()*512,rnd()*512,20+rnd()*65,2)}}
+ if(kind==='road'){x.globalAlpha=.2;x.strokeStyle='#090d0e';for(let i=0;i<30;i++){const px=rnd()*512,py=rnd()*512;x.beginPath();x.moveTo(px,py);x.lineTo(px+(rnd()-.5)*70,py+18+rnd()*60);x.stroke()}}
+ x.globalAlpha=1;const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(2,2);t.anisotropy=4;return t;
+}
+M.road.map=makeSurface('#343a3b','road');M.road.color.set(0xffffff);
+M.concrete.map=makeSurface('#77746b','wall');M.concrete.color.set(0xffffff);
+M.cloth.map=makeSurface('#444a45','cloth');M.cloth.color.set(0xffffff);
+M.zcloth.map=makeSurface('#49443c','cloth');M.zcloth.color.set(0xffffff);
+
 function mesh(p,g,m,pos=[0,0,0],rot=[0,0,0]){const o=new THREE.Mesh(g,m);o.position.set(...pos);o.rotation.set(...rot);o.castShadow=true;o.receiveShadow=true;p.add(o);return o}
 function box(p,pos,size,m,rot=[0,0,0]){return mesh(p,new THREE.BoxGeometry(...size),m,pos,rot)}
 function cap(p,pos,r,l,m,rot=[0,0,0]){return mesh(p,new THREE.CapsuleGeometry(r,l,5,10),m,pos,rot)}
