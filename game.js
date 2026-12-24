@@ -67,5 +67,6 @@ function update(dt,t){if(!started||dead)return;shotCD=Math.max(0,shotCD-dt);if(f
  const remaining=alive().length;$('threat').textContent=remaining>8?'CRITICAL':remaining>4?'HIGH':remaining?'LOW':'CLEAR';const a=rain.geometry.attributes.position.array;for(let i=0;i<rainCount;i++){a[i*3+1]-=10*dt;if(a[i*3+1]<0){a[i*3+1]=15;a[i*3]=(Math.random()-.5)*72;a[i*3+2]=(Math.random()-.5)*90}}rain.geometry.attributes.position.needsUpdate=true;alarm.intensity=25+Math.sin(t*2)*4}
 camera.position.copy(cameraOffset);camera.lookAt(0,0,0);
 function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.04);update(dt,clock.elapsedTime);renderer.render(scene,camera)}frame();
+window.__deadZoneReady=true;
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.6))});
 if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
