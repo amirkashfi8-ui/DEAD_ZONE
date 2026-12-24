@@ -1,22 +1,22 @@
 # DEAD ZONE: APOCALYPSE
 
-Mobile-first 2.5D/3D zombie survival project.
+Mobile-first top-down zombie survival game.
 
-## Current mobile controls — GTA-style
-- One movement joystick on the right side.
-- One large hold-to-fire button on the left; holding it fires continuously.
-- The survivor fires in the direction they are facing. Moving changes facing direction; when stationary, the last facing direction is retained.
-- Reload remains a separate button.
-- Desktop: WASD moves, mouse aims, Space shoots, R reloads.
-- Movement joystick uses a small dead zone, pointer capture, and pointer cancellation handling to reduce accidental movement and stuck inputs.
+## Rendering engine — Build 011
+- Lightweight Canvas 2D renderer; no Three.js/WebGL scene graph.
+- High-detail top-down city blocks, roads, weathered rooftops, abandoned vehicles, trees and street props.
+- Camera follows the survivor through a large city map.
+- Procedurally drawn survivor and infected sprites with shadows, layered clothing, hit flashes and weapon details.
+- Gunfire tracers, muzzle flashes, impact particles and persistent blood marks.
+- Rendering resolution is capped for mobile performance.
 
-## Development order
-1. Stabilize touch controls, movement, camera follow, combat and mobile performance.
-2. Replace procedural-looking city/character assets with authored textured assets and improved lighting.
-3. Add zombie archetypes and behavior.
-4. Add selected enterable interiors and their loot.
-5. Add scavenging, weapons, ammunition, equipment progression, health/medkits and temporary safe spots.
-6. Add random missions, day/night, weather, audio and persistence/performance limits for corpses and destructible props.
+## Controls
+- Right-side movement joystick.
+- Left-side hold-to-fire button.
+- Separate reload button.
+- Desktop: WASD, mouse aim, Space to shoot, R to reload.
 
-## Current limitations
-The current scene remains an early prototype using procedural Three.js geometry and generated textures. It is not yet a finished production game. Real authored 3D assets, interior scenes, audio, mission progression and persistent save/load are future milestones.
+## Gameplay retained
+- Health, ammunition, reload timing, zombie variants, chasing behavior, hit points, kills and threat indicator.
+- Zombies remain in the world after defeat.
+- This is an incremental engine migration. Actual device performance and visual quality still require testing on the target Android phone.
