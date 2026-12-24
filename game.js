@@ -42,7 +42,9 @@ let weaponIndex=0;
 function currentWeapon(){return weapons[weaponIndex]}
 function syncWeapon(){const w=currentWeapon();player.ammo=w.ammo;player.reserve=w.reserve;updateAmmo()}
 const zombies=[];
+const corpses=[];
 const ACTOR=13;
+const ZOMBIE_SPACING=54;
 function circleRect(x,y,r,b){const qx=clamp(x,b.x-b.w/2,b.x+b.w/2),qy=clamp(y,b.y-b.h/2,b.y+b.h/2);return (x-qx)**2+(y-qy)**2<r*r}
 function buildingAt(x,y,r=0){for(const b of buildings){if(Math.abs(x-b.x)>b.w/2+r||Math.abs(y-b.y)>b.h/2+r)continue;if(circleRect(x,y,r,b))return b}return null}
 function carAt(x,y,r=0){for(const c of cars){const dx=x-c.x,dy=y-c.y;const a=-c.a,rx=dx*Math.cos(a)-dy*Math.sin(a),ry=dx*Math.sin(a)+dy*Math.cos(a);if(Math.abs(rx)<24+r&&Math.abs(ry)<43+r)return c}return null}
@@ -50,8 +52,19 @@ function blocked(x,y,r=ACTOR){return !!buildingAt(x,y,r)||!!carAt(x,y,r)}
 function moveActor(o,dx,dy,r=ACTOR){const nx=clamp(o.x+dx,-HALF+30,HALF-30),ny=clamp(o.y+dy,-HALF+30,HALF-30);if(!blocked(nx,o.y,r))o.x=nx;if(!blocked(o.x,ny,r))o.y=ny}
 function roadPoint(x,y){const dx=Math.abs(x-Math.round(x/GRID)*GRID),dy=Math.abs(y-Math.round(y/GRID)*GRID);return Math.min(dx,dy)<ROAD*.5-25}
 function openSpawn(x,y){if(!blocked(x,y,ACTOR))return{x,y};for(let r=1;r<24;r++)for(let a=0;a<Math.PI*2;a+=Math.PI/8){const px=x+Math.cos(a)*r*22,py=y+Math.sin(a)*r*22;if(!blocked(px,py,ACTOR))return{x:px,y:py}}return{x:0,y:0}}
-function spawnZombie(x,y,type=0){const p=openSpawn(x,y);zombies.push({x:p.x,y:p.y,a:0,type,hp:type===2?5:3,speed:type===1?98:type===2?49:69,alive:true,hit:0,attack:0})}
-for(let n=0;n<19;n++){let x,y,tries=0;do{x=range(-1500,1500);y=range(-1500,1500);tries++}while((!roadPoint(x,y)||hypot(x-player.x,y-player.y)<380||blocked(x,y,ACTOR))&&tries<100);spawnZombie(x,y,n%11===0?2:n%4===0?1:0)}
+function spawnZombie(x,y,type=0){
+ let p=openSpawn(x,y),tries=0;
+ while(tries++<36&&zombies.some(z=>z.alive&&hypot(z.x-p.x,z.y-p.y)<ZOMBIE_SPACING*2)){
+  const a=range(0,Math.PI*2),r=range(65,150);p=openSpawn(x+Math.cos(a)*r,y+Math.sin(a)*r)
+ }
+ zombies.push({x:p.x,y:p.y,a:0,type,hp:type===2?5:3,speed:type===1?98:type===2?49:69,alive:true,hit:0,attack:0,stun:0})
+}
+for(let n=0;n<19;n++){
+ let x,y,tries=0;
+ do{x=range(-1500,1500);y=range(-1500,1500);tries++}
+ while((!roadPoint(x,y)||hypot(x-player.x,y-player.y)<380||blocked(x,y,ACTOR)||zombies.some(z=>hypot(z.x-x,z.y-y)<ZOMBIE_SPACING*2.5))&&tries<240);
+ spawnZombie(x,y,n%11===0?2:n%4===0?1:0)
+}
 let started=false,dead=false,kills=0,shotDelay=0,reloadTime=0,fireHeld=false,fireId=null,moveX=0,moveY=0,mouseAim=false,mouseAngle=0;
 const keys={},particles=[],stains=[],tracers=[];
 let camX=0,camY=0,last=performance.now(),elapsed=0,toastTime=0;
@@ -62,7 +75,7 @@ function reload(){const w=currentWeapon();if(!started||dead||reloadTime||player.
 function rayBoxDistance(ox,oy,dx,dy,max,b){let lo=0,hi=max;for(const [o,d,min,edge] of [[ox,dx,b.x-b.w/2,b.x+b.w/2],[oy,dy,b.y-b.h/2,b.y+b.h/2]]){if(Math.abs(d)<1e-8){if(o<min||o>edge)return Infinity;continue}let a=(min-o)/d,z=(edge-o)/d;if(a>z)[a,z]=[z,a];lo=Math.max(lo,a);hi=Math.min(hi,z);if(lo>hi)return Infinity}return lo>=0&&lo<=max?lo:Infinity}
 function rayCarDistance(ox,oy,dx,dy,max,c){const ca=Math.cos(-c.a),sa=Math.sin(-c.a),rx=ox-c.x,ry=oy-c.y,localX=rx*ca-ry*sa,localY=rx*sa+ry*ca,ldx=dx*ca-dy*sa,ldy=dx*sa+dy*ca;return rayBoxDistance(localX,localY,ldx,ldy,max,{x:0,y:0,w:48,h:86})}
 function firstWorldBlock(ox,oy,dx,dy,max){let nearest=max;for(const b of buildings){if(Math.abs(b.x-ox)>max+b.w||Math.abs(b.y-oy)>max+b.h)continue;nearest=Math.min(nearest,rayBoxDistance(ox,oy,dx,dy,nearest,b))}for(const c of cars){if(Math.abs(c.x-ox)>max+50||Math.abs(c.y-oy)>max+50)continue;nearest=Math.min(nearest,rayCarDistance(ox,oy,dx,dy,nearest,c))}return nearest}
-function firePellet(a,w,ox,oy){const dx=Math.sin(a),dy=-Math.cos(a),block=firstWorldBlock(ox,oy,dx,dy,w.range);let hit=null,nearest=block;for(const z of zombies){if(!z.alive)continue;const vx=z.x-ox,vy=z.y-oy,along=vx*dx+vy*dy,side=Math.abs(vx*dy-vy*dx);if(along>10&&along<nearest&&side<=(w.id==='shotgun'?17:15)){nearest=along;hit=z}}const ex=ox+dx*nearest,ey=oy+dy*nearest;tracers.push({x:ox,y:oy,ex,ey,t:w.id==='shotgun'?.14:.095});if(hit){hit.hp-=w.damage;hit.hit=.18;hit.stun=Math.max(hit.stun||0,.16);hit.x-=dx*5;hit.y-=dy*5;stains.push({x:hit.x,y:hit.y,r:range(7,13)});for(let n=0;n<(w.id==='shotgun'?5:7);n++)particles.push({x:hit.x,y:hit.y,vx:range(-105,105),vy:range(-105,105),t:range(.2,.48),type:'blood'});if(hit.hp<=0){hit.alive=false;kills++;$('kills').textContent=String(kills).padStart(2,'0')}}else if(nearest<w.range-1){for(let n=0;n<3;n++)particles.push({x:ex,y:ey,vx:range(-35,35),vy:range(-35,35),t:range(.08,.2),type:'spark'})}}
+function firePellet(a,w,ox,oy){const dx=Math.sin(a),dy=-Math.cos(a),block=firstWorldBlock(ox,oy,dx,dy,w.range);let hit=null,nearest=block;for(const z of zombies){if(!z.alive)continue;const vx=z.x-ox,vy=z.y-oy,along=vx*dx+vy*dy,side=Math.abs(vx*dy-vy*dx);if(along>10&&along<nearest&&side<=(w.id==='shotgun'?21:19)){nearest=along;hit=z}}const ex=ox+dx*nearest,ey=oy+dy*nearest;tracers.push({x:ox,y:oy,ex,ey,t:w.id==='shotgun'?.14:.095});if(hit){hit.hp-=w.damage;hit.hit=.18;hit.stun=Math.max(hit.stun||0,.16);hit.x-=dx*5;hit.y-=dy*5;stains.push({x:hit.x,y:hit.y,r:range(7,13)});for(let n=0;n<(w.id==='shotgun'?5:7);n++)particles.push({x:hit.x,y:hit.y,vx:range(-105,105),vy:range(-105,105),t:range(.2,.48),type:'blood'});if(hit.hp<=0){hit.alive=false;corpses.push({x:hit.x,y:hit.y,a:hit.a,type:hit.type,age:0,seed:random()});if(corpses.length>70)corpses.shift();kills++;$('kills').textContent=String(kills).padStart(2,'0')}}else if(nearest<w.range-1){for(let n=0;n<3;n++)particles.push({x:ex,y:ey,vx:range(-35,35),vy:range(-35,35),t:range(.08,.2),type:'spark'})}}
 function shoot(){if(!started||dead||shotDelay>0||reloadTime)return;const w=currentWeapon();if(player.ammo<=0){toast('خشاب خالی است');return}player.ammo--;w.ammo=player.ammo;w.reserve=player.reserve;shotDelay=w.rate;updateAmmo();const a=mouseAim?mouseAngle:player.a,dx=Math.sin(a),dy=-Math.cos(a),sx=player.x+dx*20,sy=player.y+dy*20;particles.push({x:sx,y:sy,t:.13,type:'flash'});for(let n=0;n<w.pellets;n++)firePellet(a+(random()-.5)*w.spread,w,sx,sy)}
 $('play').addEventListener('click',()=>{started=true;$('start').style.display='none';toast('مراقب اطرافت باش')});
 $('reload').addEventListener('pointerdown',e=>{e.preventDefault();reload()});
@@ -135,50 +148,76 @@ function drawCar(c){
 function drawProp(p){const x=sx(p.x),y=sy(p.y);ctx.save();ctx.translate(x,y);if(p.kind==='tree'){ctx.fillStyle='#202a27';ctx.beginPath();ctx.ellipse(3,8,19*p.scale,15*p.scale,0,0,7);ctx.fill();const g=ctx.createRadialGradient(-7,-8,2,0,0,24*p.scale);g.addColorStop(0,'#78856b');g.addColorStop(.6,'#465b49');g.addColorStop(1,'#26392f');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,22*p.scale,0,7);ctx.fill()}else if(p.kind==='lamp'){ctx.strokeStyle='#252b29';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-17);ctx.stroke();ctx.fillStyle='#d6c18d';ctx.beginPath();ctx.arc(0,-19,4,0,7);ctx.fill()}else{ctx.fillStyle='#544d40';roundRect(-8,-5,17,10,2,true);ctx.fillStyle='#292f2c';ctx.fillRect(-5,-3,9,2)}ctx.restore()}
 function drawHuman(o,isPlayer){
  const x=sx(o.x),y=sy(o.y);ctx.save();ctx.translate(x,y);ctx.rotate(o.a);
- // Ground contact and layered survivor silhouette.
- ctx.fillStyle='#080d0dcc';ctx.beginPath();ctx.ellipse(2,9,17,22,-.12,0,Math.PI*2);ctx.fill();
- ctx.fillStyle='#151b1b';roundRect(-12,5,10,16,4,true);roundRect(3,5,10,16,4,true);
- ctx.fillStyle='#343b36';roundRect(-13,10,11,7,3,true);roundRect(3,10,11,7,3,true);
- // Arms, sleeves and hands.
- ctx.lineCap='round';ctx.lineWidth=9;ctx.strokeStyle=isPlayer?'#3c4b43':o.type===2?'#555746':'#51483e';
- ctx.beginPath();ctx.moveTo(-10,-7);ctx.lineTo(-16,5);ctx.moveTo(10,-7);ctx.lineTo(15,4);ctx.stroke();
- ctx.fillStyle=isPlayer?'#9c795f':'#777c68';ctx.beginPath();ctx.arc(-16,6,3.5,0,Math.PI*2);ctx.arc(15,5,3.5,0,Math.PI*2);ctx.fill();
- // Torso with layered clothing, seams and equipment.
- const body=ctx.createLinearGradient(-13,-14,13,15);
- body.addColorStop(0,isPlayer?'#899184':o.type===2?'#77745e':'#8b8b73');
- body.addColorStop(.55,isPlayer?'#59675b':o.type===2?'#595b49':'#626750');
- body.addColorStop(1,isPlayer?'#293833':'#30382f');ctx.fillStyle=body;roundRect(-12,-14,24,29,7,true);
- ctx.strokeStyle='#c2c0a466';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-8,-8);ctx.lineTo(-8,9);ctx.moveTo(8,-8);ctx.lineTo(8,9);ctx.stroke();
+ // True overhead silhouette: head, shoulders, torso, hips, both arms and both legs are visible from above.
+ ctx.fillStyle='#070b0dcc';ctx.beginPath();ctx.ellipse(1,5,18,23,0,0,Math.PI*2);ctx.fill();
+ // Boots and legs, seen from above.
+ ctx.fillStyle='#171d1c';roundRect(-10,7,8,15,3,true);roundRect(3,7,8,15,3,true);
+ ctx.fillStyle=isPlayer?'#3c443c':o.type===2?'#494a3b':'#4c493b';roundRect(-10,4,8,11,2,true);roundRect(3,4,8,11,2,true);
+ // Arms spread naturally to either side of the torso.
+ ctx.strokeStyle=isPlayer?'#555f52':o.type===2?'#66634e':'#65634e';ctx.lineWidth=7;ctx.lineCap='round';
+ ctx.beginPath();ctx.moveTo(-8,-10);ctx.lineTo(-16,-1);ctx.moveTo(8,-10);ctx.lineTo(16,-1);ctx.stroke();
+ ctx.fillStyle=isPlayer?'#b18c70':'#858a72';ctx.beginPath();ctx.arc(-17,0,3.5,0,Math.PI*2);ctx.arc(17,0,3.5,0,Math.PI*2);ctx.fill();
+ // Main jacket / infected torso with distinct silhouette.
+ const body=ctx.createLinearGradient(-12,-13,12,14);
+ body.addColorStop(0,isPlayer?'#879080':o.type===2?'#77755d':'#898b72');
+ body.addColorStop(.52,isPlayer?'#536252':o.type===2?'#5e604b':'#666b53');
+ body.addColorStop(1,isPlayer?'#303a32':'#343b30');ctx.fillStyle=body;roundRect(-11,-13,22,28,6,true);
+ // Shoulder panels, central seam, belt and pockets.
+ ctx.fillStyle=isPlayer?'#39473d':o.type===2?'#4a4b3b':'#4b503d';roundRect(-12,-12,24,7,3,true);
+ ctx.strokeStyle='#c2c0a466';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,-7);ctx.lineTo(0,12);ctx.stroke();
+ ctx.fillStyle='#292f2a';roundRect(-9,6,18,4,1,true);
+ ctx.fillStyle=isPlayer?'#a18a69':'#5a5945';roundRect(-9,-4,6,7,1,true);roundRect(3,-4,6,7,1,true);
  if(isPlayer){
-  ctx.fillStyle='#353b32';roundRect(-10,-9,20,19,4,true);
-  ctx.fillStyle='#a18a69';roundRect(-5,-8,10,5,1,true);
-  ctx.fillStyle='#272e2a';roundRect(-11,1,7,8,2,true);roundRect(4,1,7,8,2,true);
-  ctx.fillStyle='#a9a18b';ctx.fillRect(-2,-12,4,3);
+  // Backpack is visible behind the shoulders in the overhead view.
+  ctx.fillStyle='#303c32';roundRect(-8,10,16,10,4,true);ctx.strokeStyle='#a1a18a';ctx.lineWidth=1;ctx.strokeRect(-5,12,10,5);
+  ctx.fillStyle='#a58c6b';ctx.fillRect(-2,-11,4,3);
  }else{
-  ctx.fillStyle=o.type===2?'#373b30':'#4a493b';roundRect(-10,-5,20,8,2,true);
-  if(o.type===2){ctx.fillStyle='#77745c';roundRect(-14,-10,28,8,3,true);ctx.fillStyle='#33372d';roundRect(-8,5,16,8,3,true)}
-  else if(o.type===1){ctx.fillStyle='#7d3b35';ctx.fillRect(-8,2,16,3)}
+  ctx.fillStyle=o.type===2?'#77745b':'#7b443a';roundRect(-8,-8,16,4,2,true);
+  if(o.type===2){ctx.fillStyle='#3d4132';roundRect(-12,8,24,7,3,true)}
+  else if(o.type===1){ctx.fillStyle='#8c3934';ctx.fillRect(-9,1,18,3)}
  }
- // Head, hair / torn hood and face.
- ctx.fillStyle=isPlayer?'#b18c70':o.type===2?'#777c68':'#92947c';
- ctx.beginPath();ctx.ellipse(0,-18,8,9,0,0,Math.PI*2);ctx.fill();
+ // Head and hair are at the top of the body, confirming a strict bird's-eye view.
+ ctx.fillStyle=isPlayer?'#b18c70':o.type===2?'#7b806b':'#92947c';
+ ctx.beginPath();ctx.ellipse(0,-17,7.5,8,0,0,Math.PI*2);ctx.fill();
  ctx.fillStyle=isPlayer?'#292a27':o.type===2?'#4b493c':'#49483b';
- ctx.beginPath();ctx.ellipse(0,-22,8.5,5.5,0,Math.PI,Math.PI*2);ctx.fill();
- if(isPlayer){ctx.fillStyle='#30332d';ctx.fillRect(-7,-22,14,2);ctx.fillStyle='#c3a78a';ctx.fillRect(-2,-17,4,2)}
- else{
-  ctx.fillStyle='#a83c34';ctx.shadowColor='#d34a3c';ctx.shadowBlur=6;
-  ctx.fillRect(-4,-19,2.5,2);ctx.fillRect(2,-19,2.5,2);ctx.shadowBlur=0;
-  ctx.strokeStyle='#393d32';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-4,-13);ctx.lineTo(4,-12);ctx.stroke();
- }
- // Improvised weapon / raised forearm detail for the survivor.
- if(isPlayer){ctx.fillStyle='#171f20';roundRect(8,-6,5,17,2,true);ctx.fillStyle='#9ca69b';ctx.fillRect(9,-11,3,7);ctx.fillStyle='#5e6860';ctx.fillRect(8,-1,5,2)}
- if(o.hit>0){ctx.strokeStyle='#e7b5a4';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(0,0,22,0,Math.PI*2);ctx.stroke()}
+ ctx.beginPath();ctx.ellipse(0,-21,8,4.5,0,Math.PI,Math.PI*2);ctx.fill();
+ if(isPlayer){ctx.fillStyle='#252b26';ctx.fillRect(-6,-18,12,2);ctx.fillStyle='#d2b292';ctx.fillRect(-1,-14,2,2)}
+ else{ctx.fillStyle='#b84238';ctx.shadowColor='#d34a3c';ctx.shadowBlur=7;ctx.fillRect(-4,-18,2,2);ctx.fillRect(2,-18,2,2);ctx.shadowBlur=0}
+ if(isPlayer){ctx.fillStyle='#171f20';roundRect(8,-7,5,15,2,true);ctx.fillStyle='#aab2a6';ctx.fillRect(9,-12,3,7)}
+ if(o.hit>0){ctx.strokeStyle='#f0c1a8';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,22,0,Math.PI*2);ctx.stroke()}
  ctx.restore()
 }
-function drawWorld(){drawGround();const l=camX-W/2-130,r=camX+W/2+130,t=camY-H/2-130,b=camY+H/2+130;for(const o of buildings)if(o.x+o.w/2>l&&o.x-o.w/2<r&&o.y+o.h/2>t&&o.y-o.h/2<b)drawBuilding(o);for(const p of streetProps)if(p.x>l&&p.x<r&&p.y>t&&p.y<b)drawProp(p);for(const c of cars)if(c.x>l-60&&c.x<r+60&&c.y>t-60&&c.y<b+60)drawCar(c);const actors=zombies.filter(z=>z.alive).concat(player).sort((a,b)=>a.y-b.y);for(const a of actors)drawHuman(a,a===player);for(const tr of tracers){ctx.strokeStyle='#ffd49a';ctx.globalAlpha=clamp(tr.t/.1,0,1);ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(sx(tr.x),sy(tr.y));ctx.lineTo(sx(tr.ex),sy(tr.ey));ctx.stroke()}ctx.globalAlpha=1;for(const p of particles){ctx.globalAlpha=clamp(p.t/.45,0,1);ctx.fillStyle=p.type==='flash'?'#ffce83':p.type==='spark'?'#f4d28d':'#a52e32';ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=p.type==='flash'?16:p.type==='spark'?9:5;ctx.beginPath();ctx.arc(sx(p.x),sy(p.y),p.type==='flash'?5:p.type==='spark'?2:3,0,7);ctx.fill()}ctx.shadowBlur=0;ctx.globalAlpha=1;const vignette=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.28,W/2,H/2,Math.max(W,H)*.78);vignette.addColorStop(0,'#07101400');vignette.addColorStop(1,'#05090b55');ctx.fillStyle=vignette;ctx.fillRect(0,0,W,H)}
+function drawCorpse(c){
+ const x=sx(c.x),y=sy(c.y);ctx.save();ctx.translate(x,y);ctx.rotate(c.a+.55);
+ // A flattened body with splayed limbs remains on the street after death.
+ ctx.fillStyle='#090c0c99';ctx.beginPath();ctx.ellipse(1,6,20,26,0,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle=c.type===2?'#555746':'#514c3c';ctx.lineWidth=7;ctx.lineCap='round';
+ ctx.beginPath();ctx.moveTo(-8,-9);ctx.lineTo(-20,-17);ctx.moveTo(8,-9);ctx.lineTo(20,-16);ctx.moveTo(-6,11);ctx.lineTo(-13,25);ctx.moveTo(6,11);ctx.lineTo(14,24);ctx.stroke();
+ ctx.fillStyle=c.type===2?'#555746':'#666b53';roundRect(-11,-13,22,28,5,true);
+ ctx.fillStyle='#92947c';ctx.beginPath();ctx.ellipse(0,-18,7.5,8,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#3d2825';ctx.beginPath();ctx.ellipse(-5,-17,4,3,0,0,Math.PI*2);ctx.fill();
+ ctx.restore();
+}
+function drawWorld(){drawGround();const l=camX-W/2-130,r=camX+W/2+130,t=camY-H/2-130,b=camY+H/2+130;for(const o of buildings)if(o.x+o.w/2>l&&o.x-o.w/2<r&&o.y+o.h/2>t&&o.y-o.h/2<b)drawBuilding(o);for(const p of streetProps)if(p.x>l&&p.x<r&&p.y>t&&p.y<b)drawProp(p);for(const c of cars)if(c.x>l-60&&c.x<r+60&&c.y>t-60&&c.y<b+60)drawCar(c);for(const c of corpses)drawCorpse(c);const actors=zombies.filter(z=>z.alive).concat(player).sort((a,b)=>a.y-b.y);for(const a of actors)drawHuman(a,a===player);for(const tr of tracers){ctx.strokeStyle='#ffd49a';ctx.globalAlpha=clamp(tr.t/.1,0,1);ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(sx(tr.x),sy(tr.y));ctx.lineTo(sx(tr.ex),sy(tr.ey));ctx.stroke()}ctx.globalAlpha=1;for(const p of particles){ctx.globalAlpha=clamp(p.t/.45,0,1);ctx.fillStyle=p.type==='flash'?'#ffce83':p.type==='spark'?'#f4d28d':'#a52e32';ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=p.type==='flash'?16:p.type==='spark'?9:5;ctx.beginPath();ctx.arc(sx(p.x),sy(p.y),p.type==='flash'?5:p.type==='spark'?2:3,0,7);ctx.fill()}ctx.shadowBlur=0;ctx.globalAlpha=1;const vignette=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.28,W/2,H/2,Math.max(W,H)*.78);vignette.addColorStop(0,'#07101400');vignette.addColorStop(1,'#05090b55');ctx.fillStyle=vignette;ctx.fillRect(0,0,W,H)}
 function update(dt){elapsed+=dt;shotDelay=Math.max(0,shotDelay-dt);if(toastTime>0){toastTime-=dt;if(toastTime<=0)$('toast').style.opacity=0}if(!started||dead)return;if(fireHeld&&shotDelay<=0)shoot();if(reloadTime>0){reloadTime=Math.max(0,reloadTime-dt);if(reloadTime===0){const w=currentWeapon(),n=Math.min(w.magSize-player.ammo,player.reserve);player.ammo+=n;player.reserve-=n;w.ammo=player.ammo;w.reserve=player.reserve;updateAmmo();toast('آماده شلیک')}}
  player.invuln=Math.max(0,player.invuln-dt);let mx=clamp(moveX+(keys.KeyD?1:0)-(keys.KeyA?1:0),-1,1),my=clamp(moveY+(keys.KeyS?1:0)-(keys.KeyW?1:0),-1,1);const mag=hypot(mx,my);if(mag>1){mx/=mag;my/=mag}if(hypot(mx,my)>.025){moveActor(player,mx*245*dt,my*245*dt,ACTOR);player.a=Math.atan2(mx,-my);mouseAim=false}
- for(const z of zombies){if(!z.alive)continue;const dx=player.x-z.x,dy=player.y-z.y,d=hypot(dx,dy);if(d>34){if((z.stun||0)<=0)moveActor(z,dx/d*z.speed*dt,dy/d*z.speed*dt,12);z.a=Math.atan2(dx,-dy)}else if(player.invuln<=0){player.hp=Math.max(0,player.hp-8);player.invuln=.48;$('healthfill').style.width=player.hp+'%';if(!player.hp){dead=true;toast('زامبی‌ها تو را محاصره کردند');$('objective').querySelector('span').textContent='برای شروع دوباره صفحه را بارگذاری کن.'}}z.hit=Math.max(0,z.hit-dt);z.stun=Math.max(0,(z.stun||0)-dt)}
+ for(const z of zombies){if(!z.alive)continue;
+ const dx=player.x-z.x,dy=player.y-z.y,d=hypot(dx,dy)||1;
+ let sepX=0,sepY=0;
+ // Separation steering prevents the infected from collapsing into one stack.
+ for(const other of zombies){if(other===z||!other.alive)continue;const ax=z.x-other.x,ay=z.y-other.y,ad=hypot(ax,ay);if(ad>0&&ad<ZOMBIE_SPACING){const force=(ZOMBIE_SPACING-ad)/ZOMBIE_SPACING;sepX+=ax/ad*force;sepY+=ay/ad*force}}
+ let vx=0,vy=0;
+ if(d>38){vx=dx/d;vy=dy/d}
+ const blend=Math.max(0,1-Math.hypot(sepX,sepY)*.45);
+ vx=vx*blend+sepX*1.35;vy=vy*blend+sepY*1.35;
+ const vl=hypot(vx,vy)||1;
+ if((z.stun||0)<=0)moveActor(z,vx/vl*z.speed*dt,vy/vl*z.speed*dt,13);
+ z.a=Math.atan2(dx,-dy);
+ // Soft physical push apart if two bodies still overlap.
+ for(const other of zombies){if(other===z||!other.alive)continue;const ax=z.x-other.x,ay=z.y-other.y,ad=hypot(ax,ay);if(ad>0&&ad<34){const push=(34-ad)*.22;z.x+=ax/ad*push;z.y+=ay/ad*push}}
+ if(d<=38&&player.invuln<=0){player.hp=Math.max(0,player.hp-8);player.invuln=.48;$('healthfill').style.width=player.hp+'%';if(!player.hp){dead=true;toast('زامبی‌ها تو را محاصره کردند');$('objective').querySelector('span').textContent='برای شروع دوباره صفحه را بارگذاری کن.'}}
+ z.hit=Math.max(0,z.hit-dt);z.stun=Math.max(0,(z.stun||0)-dt)
+}
  for(const p of particles){p.t-=dt;if(p.vx){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.96;p.vy*=.96}}for(let i=particles.length-1;i>=0;i--)if(particles[i].t<=0)particles.splice(i,1);for(const t of tracers)t.t-=dt;for(let i=tracers.length-1;i>=0;i--)if(tracers[i].t<=0)tracers.splice(i,1);
  camX+=(player.x-camX)*Math.min(1,dt*8);camY+=(player.y-camY)*Math.min(1,dt*8);const alive=zombies.filter(z=>z.alive).length;$('threat').textContent=alive>12?'بحرانی':alive>6?'زیاد':alive?'کم':'پاک‌سازی‌شده'}
 function frame(now){const dt=Math.min(.04,(now-last)/1000||0);last=now;update(dt);ctx.setTransform(DPR,0,0,DPR,0,0);drawWorld();requestAnimationFrame(frame)}
