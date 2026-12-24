@@ -2,13 +2,14 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.m
 const $=id=>document.getElementById(id),scene=new THREE.Scene();
 scene.background=new THREE.Color(0x45545a);scene.fog=new THREE.FogExp2(0x45545a,.0065);
 const camera=new THREE.PerspectiveCamera(43,innerWidth/innerHeight,.1,240);
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));renderer.setSize(innerWidth,innerHeight);
-renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const isMobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||innerWidth<760;
+const renderer=new THREE.WebGLRenderer({antialias:!isMobile,powerPreference:'high-performance',stencil:false,depth:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,isMobile?1:1.25));renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=!isMobile;renderer.shadowMap.type=THREE.BasicShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.42;$('game').appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xdce9ed,0x3c3931,2.0));
 scene.add(new THREE.AmbientLight(0x87969a,.42));
-const sun=new THREE.DirectionalLight(0xffdfbd,2.8);sun.position.set(-18,28,14);sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);sun.shadow.camera.left=-38;sun.shadow.camera.right=38;sun.shadow.camera.top=38;sun.shadow.camera.bottom=-38;sun.shadow.bias=-.00025;scene.add(sun);
+const sun=new THREE.DirectionalLight(0xffdfbd,2.8);sun.position.set(-18,28,14);sun.castShadow=!isMobile;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-38;sun.shadow.camera.right=38;sun.shadow.camera.top=38;sun.shadow.camera.bottom=-38;sun.shadow.bias=-.00025;scene.add(sun);
 const fill=new THREE.DirectionalLight(0x718a99,.72);fill.position.set(18,12,-18);scene.add(fill);
 const alarm=new THREE.PointLight(0xb72d34,28,22,2);alarm.position.set(-8,4,-5);scene.add(alarm);
 const mat=(c,r=.82,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
@@ -27,7 +28,7 @@ M.concrete.map=makeSurface('#77746b','wall');M.concrete.color.set(0xffffff);
 M.cloth.map=makeSurface('#444a45','cloth');M.cloth.color.set(0xffffff);
 M.zcloth.map=makeSurface('#49443c','cloth');M.zcloth.color.set(0xffffff);
 
-function mesh(p,g,m,pos=[0,0,0],rot=[0,0,0]){const o=new THREE.Mesh(g,m);o.position.set(...pos);o.rotation.set(...rot);o.castShadow=true;o.receiveShadow=true;p.add(o);return o}
+function mesh(p,g,m,pos=[0,0,0],rot=[0,0,0]){const o=new THREE.Mesh(g,m);o.position.set(...pos);o.rotation.set(...rot);o.castShadow=false;o.receiveShadow=false;p.add(o);return o}
 function box(p,pos,size,m,rot=[0,0,0]){return mesh(p,new THREE.BoxGeometry(...size),m,pos,rot)}
 function cap(p,pos,r,l,m,rot=[0,0,0]){return mesh(p,new THREE.CapsuleGeometry(r,l,5,10),m,pos,rot)}
 function ball(p,pos,r,m,scale=[1,1,1]){const o=mesh(p,new THREE.SphereGeometry(r,18,14),m,pos);o.scale.set(...scale);return o}
@@ -56,13 +57,11 @@ function makeBuilding(side,index){
  for(const xx of [-w/2+.13,w/2-.13])box(g,[xx,h/2,depth/2+.055],[.18,h,.14],brick);
  for(let y=2.9;y<h-1;y+=2.65)box(g,[0,y,depth/2+.07],[w-.12,.1,.16],trim);
  const floors=Math.floor((h-1.6)/2.45);
- for(let row=0;row<floors;row++)for(let col=0;col<3;col++){
-  const wx=(col-1)*w*.29,wy=1.35+row*2.45,ww=.78+(index%2)*.12,wh=1.18;
-  box(g,[wx,wy,depth/2+.105],[ww+.18,wh+.18,.13],trim);
-  box(g,[wx,wy,depth/2+.18],[ww,wh,.045],(row+col+index)%4===0?glassLit:M.glass);
-  box(g,[wx,wy,depth/2+.215],[.045,wh,.035],M.metal);
-  box(g,[wx,wy,depth/2+.22],[ww,.045,.035],M.metal);
-  if(row%2===0){box(g,[wx,wy-wh/2-.1,depth/2+.27],[ww+.16,.08,.28],M.metal);box(g,[wx,wy-wh/2-.22,depth/2+.4],[ww+.16,.035,.055],trim)}
+ for(let row=0;row<floors;row++)for(let col=0;col<2;col++){
+  const wx=(col-.5)*w*.48,wy=1.35+row*2.45,ww=.92,wh=1.12;
+  box(g,[wx,wy,depth/2+.16],[ww,wh,.055],(row+col+index)%4===0?glassLit:M.glass);
+  box(g,[wx,wy,depth/2+.195],[.045,wh,.035],M.metal);
+  box(g,[wx,wy,depth/2+.2],[ww,.045,.035],M.metal);
  }
  // street-level shop or boarded entrance
  const shop=index%4!==1;
@@ -92,7 +91,7 @@ for(const side of [-1,1])for(let i=0;i<8;i++){
  const pole=mesh(scene,new THREE.CylinderGeometry(.055,.085,5.2,8),M.metal,[x,2.6,z]);pole.castShadow=true;
  const arm=mesh(scene,new THREE.CylinderGeometry(.045,.045,1.35,7),M.metal,[x-side*.58,5.08,z],[0,0,side*Math.PI/2]); 
  box(scene,[x-side*.95,5.02,z],[.55,.16,.28],trim);
- const lamp=new THREE.PointLight(0xffd49b, i%2===0?2.3:0, 8,2);lamp.position.set(x-side*.95,4.8,z);scene.add(lamp);
+ const lampMat=new THREE.MeshBasicMaterial({color:i%2===0?0xc8a77a:0x555b58});box(scene,[x-side*.95,4.8,z],[.28,.045,.16],lampMat);
 }
 for(let i=0;i<10;i++){
  const side=i%2?1:-1,z=-42+Math.floor(i/2)*17,x=side*(10.3+Math.random()*.7);
@@ -121,11 +120,11 @@ wreck(-5.8,-19,.23,0x59605a);wreck(6.7,14,-.38,0x555c60);wreck(-7.3,39,.18,0x665
 for(const side of [-1,1])for(let i=0;i<7;i++){
  const x=side*12.15,z=-39+i*14.2;
  const trunk=mesh(scene,new THREE.CylinderGeometry(.17,.24,2.3,7),wood,[x,1.15,z]);trunk.castShadow=true;
- for(let k=0;k<5;k++){const crown=mesh(scene,new THREE.IcosahedronGeometry(1.05+Math.random()*.28,1),leafMats[(i+k)%3],[x+(Math.random()-.5)*.8,2.85+Math.random()*.55,z+(Math.random()-.5)*.8]);crown.scale.set(1.1,.95,1);crown.castShadow=true}
+ for(let k=0;k<3;k++){const crown=mesh(scene,new THREE.IcosahedronGeometry(1.05+Math.random()*.28,0),leafMats[(i+k)%3],[x+(Math.random()-.5)*.8,2.85+Math.random()*.55,z+(Math.random()-.5)*.8]);crown.scale.set(1.1,.95,1);crown.castShadow=true}
  box(scene,[x,.2,z],[1.55,.38,1.55],brick);
 }
 // loose rubble, paper, broken boards and oil/blood stains
-for(let i=0;i<56;i++){
+for(let i=0;i<(isMobile?28:40);i++){
  const x=(Math.random()-.5)*25,z=(Math.random()-.5)*100,kind=i%4;
  const item=kind===0?mesh(scene,new THREE.DodecahedronGeometry(.18+Math.random()*.22,0),i%8?M.rust:M.concrete,[x,.12,z]):box(scene,[x,.08,z],[.18+Math.random()*.48,.12,.22+Math.random()*.5],kind===1?wood:kind===2?M.concrete:M.dark);
  item.rotation.y=Math.random()*Math.PI;item.rotation.x=(Math.random()-.5)*.2;
@@ -200,6 +199,7 @@ function human(type='player',variant=0){
   const flash=ball(gun,[0,.008,.31],.03,new THREE.MeshBasicMaterial({color:0xffc77d}),[.7,.7,.7]);flash.visible=false;
   root.userData.flash=flash;root.userData.gun=gun;
  }
+ root.traverse(o=>{if(o.isMesh)o.castShadow=!isMobile});
  root.userData={...root.userData,rig,arms,legs,phase:Math.random()*6,type,variant};
  if(infected){root.scale.setScalar(variant===2?1.12:variant===1?.94:1);root.rotation.z=variant===1?-.035:0}
  return root;
@@ -207,7 +207,7 @@ function human(type='player',variant=0){
 const player=human('player');player.position.set(0,0,4);scene.add(player);
 const zombies=[];function spawn(x,z,v=0){const zed=human('zombie',v);zed.position.set(x,0,z);zed.userData.hp=v===2?5:3;zed.userData.speed=v===1?1.55:v===2?.78:1.08;zed.userData.alive=true;scene.add(zed);zombies.push(zed);return zed}
 for(let i=0;i<12;i++){const a=Math.random()*Math.PI*2,r=12+Math.random()*13;spawn(Math.cos(a)*r,Math.sin(a)*r,i%7===0?2:i%3===0?1:0)}
-const rainCount=620,rainGeo=new THREE.BufferGeometry(),rainPos=new Float32Array(rainCount*3);for(let i=0;i<rainCount;i++){rainPos[i*3]=(Math.random()-.5)*72;rainPos[i*3+1]=Math.random()*16;rainPos[i*3+2]=(Math.random()-.5)*90}rainGeo.setAttribute('position',new THREE.BufferAttribute(rainPos,3));const rain=new THREE.Points(rainGeo,new THREE.PointsMaterial({color:0x8aa6b2,size:.055,transparent:true,opacity:.38}));scene.add(rain);
+const rainCount=isMobile?140:300,rainGeo=new THREE.BufferGeometry(),rainPos=new Float32Array(rainCount*3);for(let i=0;i<rainCount;i++){rainPos[i*3]=(Math.random()-.5)*72;rainPos[i*3+1]=Math.random()*16;rainPos[i*3+2]=(Math.random()-.5)*90}rainGeo.setAttribute('position',new THREE.BufferAttribute(rainPos,3));const rain=new THREE.Points(rainGeo,new THREE.PointsMaterial({color:0x8aa6b2,size:.055,transparent:true,opacity:.38}));scene.add(rain);
 const effects=[];function particles(pos,color,count=10,speed=2){for(let i=0;i<count;i++){const p=mesh(scene,new THREE.SphereGeometry(.025+Math.random()*.035,7,6),new THREE.MeshBasicMaterial({color}),pos.toArray());p.userData={vel:new THREE.Vector3((Math.random()-.5)*speed,Math.random()*speed,(Math.random()-.5)*speed),life:.35+Math.random()*.35};effects.push(p)}}
 function tracer(from,to){const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([from,to]),new THREE.LineBasicMaterial({color:0xffd49a,transparent:true,opacity:.95}));scene.add(line);effects.push(Object.assign(line,{userData:{life:.085,vel:null}}))}
 let kills=0,health=100,ammo=12,reserve=48,started=false,dead=false,shotCD=0,invuln=0,reloadTimer=0,moveX=0,moveY=0,mouseAim=false,mouseDir=new THREE.Vector3(0,0,-1);
