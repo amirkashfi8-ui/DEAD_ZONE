@@ -1,0 +1,11 @@
+{
+  "name": "DEAD ZONE — Apocalypse",
+  "short_name": "DEAD ZONE",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#080d12",
+  "theme_color": "#080d12",
+  "orientation": "landscape",
+  "icons": []
+}
