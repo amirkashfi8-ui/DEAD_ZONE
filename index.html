@@ -21,117 +21,31 @@
 #ammo{right:14px;bottom:calc(18px + env(safe-area-inset-bottom));text-align:right}#ammo strong{font-size:25px}.muted{color:#8b9da4;font-size:10px}
 #message{top:45%;left:50%;transform:translate(-50%,-50%);font-weight:900;letter-spacing:.17em;font-size:13px;opacity:0;transition:opacity .2s;text-align:center}
 #controls{position:fixed;inset:0;z-index:5;pointer-events:none}
-#stick{position:absolute;left:18px;bottom:calc(24px + env(safe-area-inset-bottom));width:112px;height:112px;border-radius:50%;border:1px solid #bdd8e13b;background:#08101555;pointer-events:auto;touch-action:none}
-#nub{position:absolute;left:50%;top:50%;width:42px;height:42px;transform:translate(-50%,-50%);border-radius:50%;border:1px solid #d5eaf066;background:radial-gradient(circle at 35% 30%,#c5dee066,#283a42bb);box-shadow:0 3px 14px #000}
-#shoot{position:absolute;right:20px;bottom:calc(40px + env(safe-area-inset-bottom));width:76px;height:76px;border-radius:50%;border:1px solid #ed706bb3;background:radial-gradient(circle at 35% 30%,#b33737cc,#421317e8);color:white;font-size:10px;font-weight:900;letter-spacing:.12em;pointer-events:auto;touch-action:none}
-#reload{position:absolute;right:29px;bottom:calc(126px + env(safe-area-inset-bottom));width:58px;height:34px;border-radius:7px;border:1px solid #bcd3dc44;background:var(--panel);color:#c8d8dd;font-size:8px;letter-spacing:.12em;font-weight:900;pointer-events:auto}
+.joystick{position:absolute;bottom:calc(22px + env(safe-area-inset-bottom));width:112px;height:112px;border-radius:50%;border:1px solid #bdd8e144;background:radial-gradient(circle,#17242a88,#08101566);pointer-events:auto;touch-action:none;box-shadow:inset 0 0 24px #0008}
+#stick{left:18px}#aimstick{right:18px}
+.nub{position:absolute;left:50%;top:50%;width:42px;height:42px;transform:translate(-50%,-50%);border-radius:50%;border:1px solid #d5eaf077;background:radial-gradient(circle at 35% 30%,#c5dee077,#283a42dd);box-shadow:0 3px 14px #000}
+.sticklabel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:7px;letter-spacing:.16em;color:#d4e0e355;font-weight:900;pointer-events:none}
+#shoot{position:absolute;right:calc(142px + env(safe-area-inset-right));bottom:calc(38px + env(safe-area-inset-bottom));width:68px;height:68px;border-radius:50%;border:1px solid #ed706bb3;background:radial-gradient(circle at 35% 30%,#b33737cc,#421317e8);color:white;font-size:10px;font-weight:900;letter-spacing:.12em;pointer-events:auto;touch-action:none}
+#reload{position:absolute;right:calc(150px + env(safe-area-inset-right));bottom:calc(116px + env(safe-area-inset-bottom));width:58px;height:34px;border-radius:7px;border:1px solid #bcd3dc44;background:var(--panel);color:#c8d8dd;font-size:8px;letter-spacing:.12em;font-weight:900;pointer-events:auto}
 #start{position:fixed;z-index:10;inset:0;background:linear-gradient(#04080bbd,#04080bf2),radial-gradient(ellipse at 50% 40%,#29353b,#070b0f 70%);display:flex;align-items:center;justify-content:center;padding:24px;text-align:center}
 .card{max-width:420px}.eyebrow{font-size:9px;letter-spacing:.35em;color:#b95759;font-weight:900}
 h1{font-size:clamp(42px,13vw,68px);line-height:.88;letter-spacing:.07em;margin:16px 0 10px;color:#edf2f2;text-shadow:0 6px 30px #000}
 .sub{font-size:10px;letter-spacing:.34em;color:#91a5ad;margin-bottom:25px}.copy{font-size:12px;line-height:1.7;color:#9eb0b6;margin:0 auto 23px;max-width:310px}
 #play{border:1px solid #d15a5b;background:linear-gradient(135deg,#a52e34,#581c23);color:white;padding:15px 28px;border-radius:5px;font-weight:900;letter-spacing:.16em;font-size:10px}
 #hint{position:fixed;z-index:4;bottom:8px;left:50%;transform:translateX(-50%);font-size:8px;color:#becfd566;white-space:nowrap;pointer-events:none}
-@media(min-width:800px){#stick{width:124px;height:124px;left:28px;bottom:28px}#shoot{right:34px;bottom:38px;width:84px;height:84px}#reload{right:48px;bottom:132px}}
+@media(min-width:800px){.joystick{width:124px;height:124px;bottom:28px}.nub{width:46px;height:46px}#stick{left:28px}#aimstick{right:28px}#shoot{right:176px;bottom:38px;width:78px;height:78px}#reload{right:186px;bottom:132px}}
 </style>
 </head>
 <body>
 <div id="game"></div><div id="shade"></div>
-<div id="brand" class="hud">DEAD ZONE<small>FIELD TEST // BUILD 002</small></div>
+<div id="brand" class="hud">DEAD ZONE<small>FIELD TEST // BUILD 004</small></div>
 <div id="stats" class="hud"><div class="pill"><small>INFECTED DOWN</small><b id="kills">00</b></div><div class="pill"><small>THREAT</small><b id="threat">LOW</b></div></div>
 <div id="objective" class="hud"><b>FIELD OBJECTIVE</b><span>Clear the street. Stay alive.</span></div>
 <div id="healthbox" class="hud"><div class="label">VITAL SIGNS</div><div class="bar"><div id="healthfill"></div></div></div>
 <div id="ammo" class="hud"><div class="label">SIDEARM // 9MM</div><strong id="ammoCount">12 <span class="muted">/ 48</span></strong></div>
 <div id="message" class="hud"></div>
-<div id="controls"><div id="stick"><div id="nub"></div></div><button id="reload">RELOAD</button><button id="shoot">FIRE</button></div>
-<div id="hint">MOVE: STICK / WASD &nbsp; • &nbsp; AIM: TAP / CLICK &nbsp; • &nbsp; FIRE: RED BUTTON / SPACE</div>
+<div id="controls"><div id="stick" class="joystick"><div id="nub" class="nub"></div><span class="sticklabel">MOVE</span></div><div id="aimstick" class="joystick"><div id="aimnub" class="nub"></div><span class="sticklabel">AIM</span></div><button id="reload">RELOAD</button><button id="shoot">FIRE</button></div>
+<div id="hint">LEFT STICK: MOVE &nbsp; • &nbsp; RIGHT STICK: AIM &nbsp; • &nbsp; FIRE / RELOAD</div>
 <div id="start"><div class="card"><div class="eyebrow">A CITY WITHOUT TOMORROW</div><h1>DEAD<br>ZONE</h1><div class="sub">APOCALYPSE // SURVIVAL</div><p class="copy">The quarantine line has fallen. Your extraction team is gone. Keep moving, conserve ammunition, and do not let them surround you.</p><button id="play">ENTER THE QUARANTINE</button></div></div>
-<script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js';
-const $=id=>document.getElementById(id);
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x10171b);scene.fog=new THREE.FogExp2(0x10171b,.018);
-const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,180);
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;$('game').appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xa9c0c8,0x15191a,1.25));
-const moon=new THREE.DirectionalLight(0xc0d0d5,2.4);moon.position.set(-12,22,10);moon.castShadow=true;moon.shadow.mapSize.set(1536,1536);scene.add(moon);
-const alarm=new THREE.PointLight(0xb72d34,28,22,2);alarm.position.set(-8,4,-5);scene.add(alarm);
-const mat=(c,r=.82,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
-const asphalt=mat(0x171d20,.96),concrete=mat(0x343b3c),dark=mat(0x101719),cloth=mat(0x303b3c),skin=mat(0x9a927f),rust=mat(0x573b35),glass=new THREE.MeshStandardMaterial({color:0x26373c,emissive:0x172b32,roughness:.3}),metal=mat(0x657176,.38,.7),armor=mat(0x20292b,.7,.18),strap=mat(0x665746),wound=mat(0x5b2024,.92);
-function mesh(parent,geo,material,pos=[0,0,0],rot=[0,0,0]){const o=new THREE.Mesh(geo,material);o.position.set(...pos);o.rotation.set(...rot);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
-function box(parent,pos,size,material,rot=[0,0,0]){return mesh(parent,new THREE.BoxGeometry(...size),material,pos,rot)}
-function capsule(parent,pos,r,len,material,rot=[0,0,0]){return mesh(parent,new THREE.CapsuleGeometry(r,len,4,8),material,pos,rot)}
-function sphere(parent,pos,r,material,scale=[1,1,1]){const o=mesh(parent,new THREE.SphereGeometry(r,16,12),material,pos);o.scale.set(...scale);return o}
-const ground=mesh(scene,new THREE.PlaneGeometry(90,90),asphalt,[0,-.08,0],[-Math.PI/2,0,0]);ground.receiveShadow=true;
-const laneMat=new THREE.MeshStandardMaterial({color:0x697477,roughness:1,transparent:true,opacity:.23});for(let i=-2;i<=2;i++)box(scene,[i*3.2,.002,0],[.035,.01,55],laneMat);
-const buildings=[];
-for(const side of [-1,1])for(let i=0;i<8;i++){
- const x=side*(8+Math.random()*4),z=-25+i*7,h=5+Math.random()*8,w=4+Math.random()*3,grp=new THREE.Group();scene.add(grp);buildings.push(grp);
- box(grp,[0,h/2,0],[w,h,5],concrete);box(grp,[0,h+.02,0],[w+.15,.12,5.15],dark);
- for(let f=0;f<3;f++)for(let y=1;y<h-1;y+=1.8)box(grp,[(f-1)*w*.27,y,2.53],[.65,.85,.04],glass);
- // facade ledges, cracked panels and a dim entrance
- box(grp,[0,.28,2.57],[1.2,.55,.12],dark);box(grp,[0,h*.72,2.58],[w*.8,.08,.12],metal);
- grp.position.set(x,0,z);
-}
-for(let i=0;i<30;i++){const x=(Math.random()-.5)*18,z=(Math.random()-.5)*42;const debris=box(scene,[x,.1,z],[.25+Math.random()*.5,.12,.25+Math.random()*.5],i%3?rust:concrete);debris.rotation.y=Math.random()*3}
-for(let i=0;i<7;i++){const x=(Math.random()-.5)*13,z=(Math.random()-.5)*30;const pool=mesh(scene,new THREE.CircleGeometry(.25+Math.random()*.35,18),mat(0x32191a,.98),[x,.006,z],[-Math.PI/2,0,0]);pool.scale.y=.5}
-function makeHuman(kind='survivor',variant=0){
- const root=new THREE.Group(),rig=new THREE.Group();root.add(rig);
- const isZombie=kind==='zombie',flesh=isZombie?mat(variant===2?0x77705e:0x68705f):skin,shirt=isZombie?mat(variant===1?0x343a31:0x35312e):cloth,pants=isZombie?mat(0x292d2a):dark;
- const torso=capsule(rig,[0,1.05,0],.28,.48,shirt);torso.scale.set(1.05,1.05,.72);
- sphere(rig,[0,1.68,0],.23,flesh,[.82,1,.82]);capsule(rig,[0,1.43,0],.09,.12,flesh);
- // shoulder and chest silhouette
- if(!isZombie){box(rig,[0,1.03,.19],[.48,.46,.12],armor);box(rig,[0,1.04,.255],[.31,.24,.025],mat(0x3a4544));box(rig,[0,1.29,.02],[.11,.12,.1],strap);box(rig,[-.29,1.14,0],[.2,.2,.2],armor);box(rig,[.29,1.14,0],[.2,.2,.2],armor);box(rig,[-.3,1.3,-.17],[.24,.38,.19],dark);box(rig,[-.3,1.48,-.17],[.27,.07,.2],metal);box(rig,[0,.77,.21],[.44,.08,.08],strap);box(rig,[.3,.83,.24],[.12,.18,.12],dark);box(rig,[.4,.84,.29],[.08,.06,.22],metal);box(rig,[0,1.86,-.02],[.31,.1,.3],dark);box(rig,[0,1.9,.05],[.16,.045,.18],metal)}
- else {box(rig,[.18,1.25,.17],[.16,.2,.035],wound);box(rig,[-.17,1.0,.18],[.12,.2,.035],wound);box(rig,[0,1.52,.19],[.1,.045,.03],wound);sphere(rig,[-.085,1.71,.19],.034,mat(0xff3d35,.2));sphere(rig,[.085,1.71,.19],.034,mat(0xff3d35,.2));box(rig,[.38,1.29,0],[.2,.09,.18],shirt, [0,0,-.5]);sphere(rig,[-.02,1.82,.18],.055,mat(0xb4a88f))}
- const arms=[],legs=[];
- for(const side of [-1,1]){
-  const arm=new THREE.Group();arm.position.set(side*.36,1.28,0);rig.add(arm);capsule(arm,[0,-.25,0],.095,.32,isZombie?flesh:shirt,[0,0,side*-.08]);sphere(arm,[0,-.49,.015],.085,flesh);arms.push(arm);
-  const leg=new THREE.Group();leg.position.set(side*.15,.62,0);rig.add(leg);capsule(leg,[0,-.24,0],.105,.34,pants);box(leg,[0,-.48,.09],[.2,.12,.32],dark);legs.push(leg);
- }
- if(!isZombie){const gun=new THREE.Group();gun.position.set(.35,.91,.26);rig.add(gun);box(gun,[0,0,.1],[.08,.1,.32],dark);box(gun,[0,-.09,.02],[.07,.17,.08],metal);root.userData.gun=gun}
- root.userData={...root.userData,rig,arms,legs,phase:Math.random()*6,kind,variant};return root;
-}
-const survivor=makeHuman('survivor');survivor.position.set(0,0,4);scene.add(survivor);
-function zombie(x,z,type=0){const g=makeHuman('zombie',type);g.position.set(x,0,z);g.userData.hp=type===2?5:3;g.userData.speed=type===1?1.55:type===2?.78:1.08;g.userData.alive=true;scene.add(g);return g}
-const zombies=[];for(let i=0;i<11;i++){const a=Math.random()*Math.PI*2,r=11+Math.random()*13;zombies.push(zombie(Math.cos(a)*r,Math.sin(a)*r,i%7===0?2:i%3===0?1:0))}
-let kills=0,health=100,ammo=12,reserve=48,started=false,dead=false,cooldown=0,invuln=0,moveX=0,moveY=0,aimPoint=null;
-const clock=new THREE.Clock(),raycaster=new THREE.Raycaster();
-const rainN=420,rainGeo=new THREE.BufferGeometry(),rainPos=new Float32Array(rainN*3);for(let i=0;i<rainN;i++){rainPos[i*3]=(Math.random()-.5)*48;rainPos[i*3+1]=Math.random()*16;rainPos[i*3+2]=(Math.random()-.5)*48}rainGeo.setAttribute('position',new THREE.BufferAttribute(rainPos,3));const rain=new THREE.Points(rainGeo,new THREE.PointsMaterial({color:0x8aa6b2,size:.055,transparent:true,opacity:.38}));scene.add(rain); 
-const effects=[];
-function burst(pos,color=0x9b2228,count=9){for(let i=0;i<count;i++){const p=mesh(scene,new THREE.SphereGeometry(.035+Math.random()*.035,6,5),mat(color,.7),pos.toArray());p.userData={vel:new THREE.Vector3((Math.random()-.5)*2,Math.random()*2,(Math.random()-.5)*2),life:.42+Math.random()*.35};effects.push(p)}}
-function tracer(from,to){const geo=new THREE.BufferGeometry().setFromPoints([from,to]);const line=new THREE.Line(geo,new THREE.LineBasicMaterial({color:0xffd49a,transparent:true,opacity:.95}));scene.add(line);effects.push(Object.assign(line,{userData:{life:.075,vel:new THREE.Vector3()}}))}
-let msgTimer;function message(s){$('message').textContent=s;$('message').style.opacity=1;clearTimeout(msgTimer);msgTimer=setTimeout(()=>$('message').style.opacity=0,1100)}
-function updateAmmo(){$('ammoCount').innerHTML=ammo+' <span class="muted">/ '+reserve+'</span>'}
-function nearest(){let best=null,d=Infinity;for(const z of zombies)if(z.userData.alive){const n=z.position.distanceTo(survivor.position);if(n<d){d=n;best=z}}return best}
-function shoot(){if(!started||dead||cooldown>0)return;if(ammo<=0){message('MAGAZINE EMPTY');return}ammo--;cooldown=.28;updateAmmo();const forward=new THREE.Vector3(0,0,1).applyQuaternion(survivor.quaternion);let target=null,best=999;for(const z of zombies){if(!z.userData.alive)continue;const delta=z.position.clone().add(new THREE.Vector3(0,1,0)).sub(survivor.position.clone().add(new THREE.Vector3(0,1.1,0)));const dist=delta.length(),angle=forward.angleTo(delta.clone().normalize());if(dist<23&&angle<.52&&dist+angle*5<best){best=dist+angle*5;target=z}}
- const muzzle=survivor.position.clone().add(new THREE.Vector3(0,1.05,0)).add(forward.clone().multiplyScalar(.55));const end=target?target.position.clone().add(new THREE.Vector3(0,1,0)):muzzle.clone().add(forward.multiplyScalar(12));tracer(muzzle,end);burst(muzzle,0xffbd70,3);
- if(target){target.userData.hp--;burst(target.position.clone().add(new THREE.Vector3(0,1,0)),0x8e2028,12);target.userData.hit=0.16;if(target.userData.hp<=0){target.userData.alive=false;burst(target.position.clone().add(new THREE.Vector3(0,.8,0)),0x711b22,20);scene.remove(target);kills++;$('kills').textContent=String(kills).padStart(2,'0')}}}
-$('shoot').addEventListener('pointerdown',e=>{e.preventDefault();shoot()});
-$('reload').addEventListener('pointerdown',e=>{e.preventDefault();if(reserve>0&&ammo<12){const n=Math.min(12-ammo,reserve);ammo+=n;reserve-=n;updateAmmo();message('RELOADED')}});
-const stick=$('stick'),nub=$('nub');let stickId=null;
-function setStick(e){const r=stick.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,max=r.width*.34,len=Math.hypot(dx,dy)||1;moveX=dx/Math.max(len,max);moveY=dy/Math.max(len,max);nub.style.left=(50+moveX*34)+'%';nub.style.top=(50+moveY*34)+'%'}
-stick.addEventListener('pointerdown',e=>{stickId=e.pointerId;stick.setPointerCapture(stickId);setStick(e)});stick.addEventListener('pointermove',e=>{if(e.pointerId===stickId)setStick(e)});function release(e){if(e.pointerId===stickId){stickId=null;moveX=moveY=0;nub.style.left='50%';nub.style.top='50%'}}stick.addEventListener('pointerup',release);stick.addEventListener('pointercancel',release);
-function aim(e){const r=renderer.domElement.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*2-1,y=-(e.clientY-r.top)/r.height*2+1;raycaster.setFromCamera(new THREE.Vector2(x,y),camera);const p=new THREE.Vector3();if(raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),0),p))aimPoint=p}
-renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')aim(e)});
-window.keys={};addEventListener('keydown',e=>{window.keys[e.code]=true;if(e.code==='Space'){e.preventDefault();shoot()}if(e.code==='KeyR')$('reload').dispatchEvent(new PointerEvent('pointerdown'))});addEventListener('keyup',e=>window.keys[e.code]=false);
-$('play').addEventListener('click',()=>{started=true;$('start').style.display='none';message('STAY ALERT')});
-function update(dt,t){
- if(!started||dead)return;cooldown=Math.max(0,cooldown-dt);invuln=Math.max(0,invuln-dt);
- const k=window.keys,ix=moveX+(k.KeyD?1:0)-(k.KeyA?1:0),iz=moveY+(k.KeyS?1:0)-(k.KeyW?1:0),v=new THREE.Vector3(ix,0,iz);if(v.length()>1)v.normalize();
- survivor.position.addScaledVector(v,4.0*dt);survivor.position.x=THREE.MathUtils.clamp(survivor.position.x,-14,14);survivor.position.z=THREE.MathUtils.clamp(survivor.position.z,-22,22);
- if(v.lengthSq()>.02){survivor.rotation.y=Math.atan2(v.x,v.z);survivor.userData.legs.forEach((l,i)=>l.rotation.x=Math.sin(t*9+i*Math.PI)*.65);survivor.userData.arms.forEach((a,i)=>a.rotation.x=Math.sin(t*9+i*Math.PI)*.32)}else{survivor.userData.legs.forEach(l=>l.rotation.x*=.8);survivor.userData.arms.forEach(a=>a.rotation.x*=.8)}
- const target=nearest();if(aimPoint){const d=aimPoint.clone().sub(survivor.position);survivor.rotation.y=Math.atan2(d.x,d.z)}else if(target&&target.position.distanceTo(survivor.position)<12){const d=target.position.clone().sub(survivor.position);survivor.rotation.y=Math.atan2(d.x,d.z)+Math.PI}
- for(const z of zombies){if(!z.userData.alive)continue;const d=survivor.position.clone().sub(z.position),dist=d.length();if(dist>.88){d.y=0;d.normalize();z.position.addScaledVector(d,z.userData.speed*dt);z.rotation.y=Math.atan2(d.x,d.z)+Math.PI;const walk=t*7+z.userData.phase;z.userData.legs.forEach((l,i)=>l.rotation.x=Math.sin(walk+i*Math.PI)*.48);z.userData.arms.forEach((a,i)=>a.rotation.x=-.5+Math.sin(walk+i*Math.PI)*.28)}else if(invuln<=0){health=Math.max(0,health-10);invuln=.45;$('healthfill').style.width=health+'%';if(!health){dead=true;message('YOU HAVE BEEN OVERRUN');$('objective').querySelector('span').textContent='Signal lost. Refresh to restart.'}}}
- // Hide the building that blocks the camera-to-player line, so the survivor never vanishes behind architecture.
- const camRay=new THREE.Raycaster(camera.position.clone(),survivor.position.clone().add(new THREE.Vector3(0,1,0)).sub(camera.position).normalize(),0, camera.position.distanceTo(survivor.position));
- for(const b of buildings)b.visible=true;
- const blockers=camRay.intersectObjects(buildings.flatMap(b=>b.children),true);if(blockers.length){let obj=blockers[0].object;while(obj.parent&&!buildings.includes(obj.parent))obj=obj.parent;if(buildings.includes(obj.parent))obj.parent.visible=false}
- for(let i=effects.length-1;i>=0;i--){const e=effects[i];e.userData.life-=dt;if(e.userData.vel){e.position.addScaledVector(e.userData.vel,dt);e.userData.vel.y-=5*dt}if(e.userData.life<=0){scene.remove(e);e.geometry.dispose();if(e.material.dispose)e.material.dispose();effects.splice(i,1)}}
- const alive=zombies.filter(z=>z.userData.alive).length;$('threat').textContent=alive>7?'HIGH':alive>3?'ELEVATED':'LOW';
- const desired=new THREE.Vector3(survivor.position.x+12,16,survivor.position.z+15);camera.position.lerp(desired,1-Math.pow(.001,dt));camera.lookAt(survivor.position.x,0,survivor.position.z);
- const p=rain.geometry.attributes.position.array;for(let i=0;i<rainN;i++){p[i*3+1]-=10*dt;if(p[i*3+1]<0){p[i*3+1]=15;p[i*3]=(Math.random()-.5)*48;p[i*3+2]=(Math.random()-.5)*48}}rain.geometry.attributes.position.needsUpdate=true;alarm.intensity=25+Math.sin(t*2)*4;
-}
-camera.position.set(12,16,19);camera.lookAt(0,0,0);
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);update(dt,clock.elapsedTime);renderer.render(scene,camera)}animate();
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.6))});
-if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
-</script>
+<script type="module" src="./game.js"></script>
 </body></html>
