@@ -132,14 +132,77 @@ for(let i=0;i<56;i++){
 }
 for(let i=0;i<12;i++){const stain=mesh(scene,new THREE.CircleGeometry(.28+Math.random()*.48,20),M.blood,[(Math.random()-.5)*23,.006,(Math.random()-.5)*88],[-Math.PI/2,0,0]);stain.scale.y=.42+Math.random()*.5}
 function human(type='player',variant=0){
- const root=new THREE.Group(),rig=new THREE.Group();root.add(rig);const infected=type==='zombie',skin=infected?(variant===2?mat(0x77705e):M.zskin):M.skin,shirt=infected?(variant===1?mat(0x343a31):M.zcloth):M.cloth,trousers=infected?M.pants:M.dark;
- const torso=cap(rig,[0,1.04,0],.275,.48,shirt);torso.scale.set(1.02,1.05,.74);ball(rig,[0,1.68,0],.225,skin,[.84,1,.82]);cap(rig,[0,1.43,0],.09,.13,skin);
- if(infected){ball(rig,[-.085,1.71,.19],.034,new THREE.MeshBasicMaterial({color:0xff4038}));ball(rig,[.085,1.71,.19],.034,new THREE.MeshBasicMaterial({color:0xff4038}));box(rig,[.17,1.25,.18],[.16,.2,.035],M.wound);box(rig,[-.17,1.02,.18],[.12,.2,.035],M.wound);box(rig,[0,1.51,.19],[.1,.045,.03],M.wound);ball(rig,[-.02,1.82,.18],.05,mat(0xb4a88f));box(rig,[.38,1.28,0],[.2,.09,.18],shirt,[0,0,-.5])}
- else{box(rig,[0,1.03,.19],[.48,.46,.12],M.armor);box(rig,[0,1.04,.255],[.31,.24,.025],mat(0x3a4544));box(rig,[0,1.29,.02],[.11,.12,.1],M.strap);for(const s of [-1,1]){box(rig,[s*.29,1.14,0],[.2,.2,.2],M.armor);box(rig,[s*.3,1.3,-.17],[.24,.38,.19],M.dark)}box(rig,[-.3,1.48,-.17],[.27,.07,.2],M.metal);box(rig,[0,.77,.21],[.44,.08,.08],M.strap);box(rig,[.3,.83,.24],[.12,.18,.12],M.dark);box(rig,[.4,.84,.29],[.08,.06,.22],M.metal);box(rig,[0,1.86,-.02],[.31,.1,.3],M.dark);box(rig,[0,1.9,.05],[.16,.045,.18],M.metal);for(let i=0;i<3;i++)box(rig,[-.13+i*.13,.91,.275],[.075,.11,.025],M.strap)}
+ const root=new THREE.Group(),rig=new THREE.Group();root.add(rig);
+ const infected=type==='zombie';
+ const skin=infected?(variant===2?mat(0x77705e):mat(0x727968)):mat(0x9b8978);
+ const shirt=infected?(variant===1?mat(0x343a31):mat(0x51483e)):mat(0x343d3d);
+ const trousers=infected?mat(0x302f2b):mat(0x343638);
+ const boot=mat(0x191f20),seam=mat(0x59605a),leather=mat(0x514638);
+ const torso=cap(rig,[0,1.06,0],.265,.55,shirt);torso.scale.set(1.02,1.08,.82);
+ ball(rig,[0,1.13,.018],.245,shirt,[1,.88,.79]);
+ // Neck, natural head silhouette and facial planes
+ cap(rig,[0,1.43,0],.09,.16,skin);
+ const head=ball(rig,[0,1.72,.015],.215,skin,[.88,1.04,.9]);
+ head.rotation.z=infected?(variant===1?-.22:.1):-.025;
+ ball(rig,[0,1.61,.14],.13,skin,[.9,.55,.72]);
+ for(const side of [-1,1])ball(rig,[side*.19,1.73,.005],.055,skin,[.55,.8,.55]);
+ if(infected){
+  const eyeMat=new THREE.MeshStandardMaterial({color:0xb84b3e,emissive:0x45100d,emissiveIntensity:.7,roughness:.4});
+  for(const side of [-1,1])ball(rig,[side*.082,1.755,.196],.025,eyeMat,[1,.8,.55]);
+  ball(rig,[-.11,1.83,.13],.075,mat(0x625f50),[.8,.45,.65]);
+  ball(rig,[.14,1.63,.19],.07,M.wound,[1,.55,.22]);
+  ball(rig,[-.18,1.19,.18],.095,M.wound,[.8,1,.2]);
+  ball(rig,[.13,.98,.18],.07,M.wound,[1,.5,.2]);
+  // Torn collar and uneven, slumped shoulders
+  cap(rig,[-.13,1.36,0],.12,.25,shirt,[0,0,.38]);
+  if(variant===2){const bulk=cap(rig,[0,1.04,-.015],.32,.56,mat(0x45473e));bulk.scale.set(1.18,1.1,.9)}
+ }else{
+  // Civilian survivor layers: worn jacket, fabric hood and compact field pack
+  cap(rig,[0,1.39,-.015],.145,.2,shirt);
+  const pack=cap(rig,[0,1.13,-.245],.19,.43,leather);pack.scale.set(1.1,1,.65);
+  ball(rig,[0,1.34,-.32],.15,leather,[1,.72,.55]);
+  cap(rig,[0,.78,.015],.235,.12,leather,[0,0,Math.PI/2]);
+  for(const side of [-1,1]){
+   cap(rig,[side*.16,1.15,.12],.045,.34,leather,[0,0,side*.12]);
+   ball(rig,[side*.2,1.26,.105],.065,seam,[1,.65,.5]);
+  }
+  // Hood edge and fabric folds
+  const hood=mesh(rig,new THREE.TorusGeometry(.17,.035,7,18,Math.PI),shirt,[0,1.78,-.04],[Math.PI/2,0,0]);
+  hood.scale.set(1,.92,1);
+  ball(rig,[.17,1.04,.19],.055,leather,[.65,1,.3]);
+ }
  const arms=[],legs=[];let rightElbow=null;
- for(const s of [-1,1]){const shoulder=new THREE.Group();shoulder.position.set(s*.36,1.28,0);rig.add(shoulder);cap(shoulder,[0,-.19,0],.105,.28,shirt,[0,0,s*-.08]);const elbow=new THREE.Group();elbow.position.set(0,-.37,.015);shoulder.add(elbow);cap(elbow,[0,-.13,.035],.083,.22,skin);ball(elbow,[0,-.29,.08],.075,skin);arms.push({shoulder,elbow,side:s});if(s===1)rightElbow=elbow;const hip=new THREE.Group();hip.position.set(s*.15,.66,0);rig.add(hip);cap(hip,[0,-.21,0],.112,.34,trousers);const knee=new THREE.Group();knee.position.set(0,-.4,.015);hip.add(knee);cap(knee,[0,-.12,0],.085,.2,trousers);box(knee,[0,-.25,.08],[.2,.12,.32],M.dark);legs.push({hip,knee,side:s})}
- if(!infected){const gun=new THREE.Group();gun.position.set(0,-.27,.14);rightElbow.add(gun);box(gun,[0,0,.12],[.095,.105,.36],M.dark);box(gun,[0,-.095,.015],[.075,.19,.09],M.metal,[.12,0,0]);box(gun,[0,.065,.09],[.11,.035,.16],M.metal);box(gun,[0,.01,.31],[.045,.045,.1],M.metal);box(gun,[0,.075,.29],[.07,.025,.06],M.dark);const flash=ball(gun,[0,.01,.37],.035,new THREE.MeshBasicMaterial({color:0xffc77d}),[.7,.7,.7]);flash.visible=false;root.userData.flash=flash;ball(rightElbow,[0,-.29,.13],.072,M.skin);root.userData.gun=gun}
- root.userData={...root.userData,rig,arms,legs,phase:Math.random()*6,type,variant};return root
+ for(const side of [-1,1]){
+  const shoulder=new THREE.Group();shoulder.position.set(side*.31,1.29,0);rig.add(shoulder);
+  const upper=cap(shoulder,[0,-.18,0],.105,.28,shirt,[0,0,side*-.1]);upper.scale.set(1,1,.96);
+  ball(shoulder,[side*.012,-.34,.012],.088,shirt);
+  const elbow=new THREE.Group();elbow.position.set(0,-.36,.025);shoulder.add(elbow);
+  cap(elbow,[0,-.12,.018],.078,.22,infected?skin:shirt);
+  ball(elbow,[0,-.245,.04],.071,skin);
+  ball(elbow,[0,-.3,.085],.067,skin,[.9,.8,.9]);
+  arms.push({shoulder,elbow,side});if(side===1)rightElbow=elbow;
+  const hip=new THREE.Group();hip.position.set(side*.145,.68,0);rig.add(hip);
+  cap(hip,[0,-.2,0],.112,.34,trousers);
+  ball(hip,[0,-.37,.012],.096,trousers);
+  const knee=new THREE.Group();knee.position.set(0,-.39,.015);hip.add(knee);
+  cap(knee,[0,-.12,0],.082,.2,trousers);
+  ball(knee,[0,-.245,.075],.09,boot,[.9,.7,1.2]);
+  const bootToe=ball(knee,[0,-.27,.14],.085,boot,[1,.7,1.35]);
+  legs.push({hip,knee,side});
+ }
+ if(!infected){
+  // Compact, believable sidearm held close to the body
+  const gun=new THREE.Group();gun.position.set(0,-.27,.13);rightElbow.add(gun);
+  box(gun,[0,0,.105],[.075,.085,.29],M.dark);
+  box(gun,[0,-.075,.015],[.065,.16,.075],M.metal,[.12,0,0]);
+  box(gun,[0,.052,.09],[.09,.025,.12],M.metal);
+  box(gun,[0,.008,.255],[.035,.035,.075],M.metal);
+  const flash=ball(gun,[0,.008,.31],.03,new THREE.MeshBasicMaterial({color:0xffc77d}),[.7,.7,.7]);flash.visible=false;
+  root.userData.flash=flash;root.userData.gun=gun;
+ }
+ root.userData={...root.userData,rig,arms,legs,phase:Math.random()*6,type,variant};
+ if(infected){root.scale.setScalar(variant===2?1.12:variant===1?.94:1);root.rotation.z=variant===1?-.035:0}
+ return root;
 }
 const player=human('player');player.position.set(0,0,4);scene.add(player);
 const zombies=[];function spawn(x,z,v=0){const zed=human('zombie',v);zed.position.set(x,0,z);zed.userData.hp=v===2?5:3;zed.userData.speed=v===1?1.55:v===2?.78:1.08;zed.userData.alive=true;scene.add(zed);zombies.push(zed);return zed}
