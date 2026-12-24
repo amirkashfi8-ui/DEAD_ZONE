@@ -25,7 +25,7 @@ for(let gx=-2;gx<=2;gx++)for(let gy=-2;gy<=2;gy++){
 }
 for(let i=0;i<34;i++)cars.push({x:rand(-HALF+100,HALF-100),y:rand(-HALF+100,HALF-100),a:rand(-Math.PI,Math.PI),color:['#555e5b','#686057','#4e5b61','#62544c'][i%4],seed:rnd()});
 const player={x:0,y:0,a:0,hp:100,ammo:12,reserve:48,walk:0,inv:0};
-const zombies=[];function spawn(x,y,v=0){zombies.push({x,y,a:rand(-3,3),v,hp:v===2?5:3,speed:v===1?91:v===2?47:66,alive:true,walk:rand(0,8),hit:0})}
+const zombies=[];function spawn(x,y,v=0){const open=findOpenSpawn(x,y);x=open.x;y=open.y;zombies.push({x,y,a:rand(-3,3),v,hp:v===2?5:3,speed:v===1?91:v===2?47:66,alive:true,walk:rand(0,8),hit:0})}
 for(let i=0;i<17;i++){const a=rnd()*Math.PI*2,r=rand(360,660);spawn(Math.cos(a)*r,Math.sin(a)*r,i%9===0?2:i%3===0?1:0)}
 let kills=0,started=false,dead=false,shotCD=0,reloadTimer=0,firePointer=null,moveX=0,moveY=0,mouseAim=false,mouseAngle=0;
 const keys={},effects=[],tracers=[],blood=[];
@@ -33,6 +33,32 @@ let camera={x:0,y:0},last=performance.now(),elapsed=0,msgTimer=0;
 function message(s){$('message').textContent=s;$('message').style.opacity=1;msgTimer=1.1}
 function ammoUI(){$('ammoCount').innerHTML=player.ammo+' <span class="muted">/ '+player.reserve+'</span>'}
 function reload(){if(!started||dead||reloadTimer||player.ammo>=12||player.reserve<=0)return;reloadTimer=1.05;message('RELOADING')}
+// Solid building collision: circular actors cannot enter rectangular building footprints.
+const ACTOR_RADIUS=13;
+function circleHitsBuilding(x,y,r,b){
+ const qx=clamp(x,b.x-b.w/2,b.x+b.w/2),qy=clamp(y,b.y-b.h/2,b.y+b.h/2);
+ return (x-qx)*(x-qx)+(y-qy)*(y-qy)<r*r;
+}
+function blockedAt(x,y,r=ACTOR_RADIUS){
+ for(const b of buildings){
+  if(Math.abs(x-b.x)>b.w/2+r||Math.abs(y-b.y)>b.h/2+r)continue;
+  if(circleHitsBuilding(x,y,r,b))return true;
+ }
+ return false;
+}
+function moveActor(o,dx,dy,r=ACTOR_RADIUS){
+ const nx=clamp(o.x+dx,-HALF+70,HALF-70),ny=clamp(o.y+dy,-HALF+70,HALF-70);
+ if(!blockedAt(nx,o.y,r))o.x=nx;
+ if(!blockedAt(o.x,ny,r))o.y=ny;
+}
+function findOpenSpawn(x,y){
+ if(!blockedAt(x,y,ACTOR_RADIUS))return {x,y};
+ for(let ring=1;ring<=12;ring++)for(let a=0;a<Math.PI*2;a+=Math.PI/8){
+  const px=x+Math.cos(a)*ring*28,py=y+Math.sin(a)*ring*28;
+  if(!blockedAt(px,py,ACTOR_RADIUS))return {x:px,y:py};
+ }
+ return {x:0,y:0};
+}
 function aim(){return mouseAim?mouseAngle:player.a}
 function shoot(){if(!started||dead||shotCD>0||reloadTimer)return;if(player.ammo<=0){message('MAGAZINE EMPTY');return}player.ammo--;shotCD=.22;ammoUI();const a=aim(),ox=player.x+Math.sin(a)*22,oy=player.y-Math.cos(a)*22;let target=null,best=620;for(const z of zombies){if(!z.alive)continue;const dx=z.x-ox,dy=z.y-oy,along=dx*Math.sin(a)-dy*Math.cos(a),side=Math.abs(dx*Math.cos(a)+dy*Math.sin(a));if(along>0&&along<best&&side<27){best=along;target=z}}const ex=target?target.x:ox+Math.sin(a)*620,ey=target?target.y:oy-Math.cos(a)*620;tracers.push({x:ox,y:oy,ex,ey,life:.09});effects.push({x:ox,y:oy,life:.16,type:'muzzle'});if(target){target.hp--;target.hit=.12;for(let i=0;i<8;i++)effects.push({x:target.x+rand(-8,8),y:target.y+rand(-8,8),vx:rand(-90,90),vy:rand(-90,90),life:rand(.2,.45),type:'blood'});blood.push({x:target.x,y:target.y,r:rand(8,15)});if(target.hp<=0){target.alive=false;kills++;$('kills').textContent=String(kills).padStart(2,'0');for(let i=0;i<14;i++)effects.push({x:target.x,y:target.y,vx:rand(-130,130),vy:rand(-130,130),life:rand(.3,.7),type:'blood'})}}}
 $('play').addEventListener('click',()=>{started=true;$('start').style.display='none';message('STAY ALERT')});
@@ -97,9 +123,9 @@ function draw(){ctx.setTransform(DPR,0,0,DPR,0,0);drawGround();const left=camera
 function update(dt){elapsed+=dt;shotCD=Math.max(0,shotCD-dt);if(msgTimer>0){msgTimer-=dt;if(msgTimer<=0)$('message').style.opacity=0}if(!started||dead)return;
  if(firePointer!==null&&shotCD<=0)shoot();if(reloadTimer>0&&(reloadTimer-=dt)<=0){const n=Math.min(12-player.ammo,player.reserve);player.ammo+=n;player.reserve-=n;ammoUI();message('READY')}
  player.inv=Math.max(0,player.inv-dt);const mx=clamp(moveX+(keys.KeyD?1:0)-(keys.KeyA?1:0),-1,1),my=clamp(moveY+(keys.KeyS?1:0)-(keys.KeyW?1:0),-1,1);let vx=mx,vy=my;if(Math.hypot(vx,vy)>1){const n=Math.hypot(vx,vy);vx/=n;vy/=n}
- const moving=Math.hypot(vx,vy)>.025;if(moving){player.x+=vx*260*dt;player.y+=vy*260*dt;player.a=Math.atan2(vx,-vy);mouseAim=false;player.walk+=dt*12}
+ const moving=Math.hypot(vx,vy)>.025;if(moving){moveActor(player,vx*260*dt,vy*260*dt,ACTOR_RADIUS);player.a=Math.atan2(vx,-vy);mouseAim=false;player.walk+=dt*12}
  player.x=clamp(player.x,-HALF+70,HALF-70);player.y=clamp(player.y,-HALF+70,HALF-70);
- for(const z of zombies){if(!z.alive)continue;const dx=player.x-z.x,dy=player.y-z.y,d=Math.hypot(dx,dy);if(d>34){z.x+=dx/d*z.speed*dt;z.y+=dy/d*z.speed*dt;z.a=Math.atan2(dx,-dy);z.walk+=dt*8}else if(player.inv<=0){player.hp=Math.max(0,player.hp-9);player.inv=.42;$('healthfill').style.width=player.hp+'%';if(!player.hp){dead=true;message('YOU HAVE BEEN OVERRUN');$('objective').querySelector('span').textContent='Signal lost. Refresh to restart.'}}z.hit=Math.max(0,z.hit-dt)}
+ for(const z of zombies){if(!z.alive)continue;const dx=player.x-z.x,dy=player.y-z.y,d=Math.hypot(dx,dy);if(d>34){moveActor(z,dx/d*z.speed*dt,dy/d*z.speed*dt,12);z.a=Math.atan2(dx,-dy);z.walk+=dt*8}else if(player.inv<=0){player.hp=Math.max(0,player.hp-9);player.inv=.42;$('healthfill').style.width=player.hp+'%';if(!player.hp){dead=true;message('YOU HAVE BEEN OVERRUN');$('objective').querySelector('span').textContent='Signal lost. Refresh to restart.'}}z.hit=Math.max(0,z.hit-dt)}
  for(const e of effects){e.life-=dt;if(e.vx){e.x+=e.vx*dt;e.y+=e.vy*dt;e.vx*=.96;e.vy*=.96}}for(let i=effects.length-1;i>=0;i--)if(effects[i].life<=0)effects.splice(i,1);for(const t of tracers)t.life-=dt;for(let i=tracers.length-1;i>=0;i--)if(tracers[i].life<=0)tracers.splice(i,1);
  camera.x+=(player.x-camera.x)*Math.min(1,dt*7);camera.y+=(player.y-camera.y)*Math.min(1,dt*7);
  const left=zombies.filter(z=>z.alive).length;$('threat').textContent=left>10?'CRITICAL':left>5?'HIGH':left?'LOW':'CLEAR';
