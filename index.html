@@ -44,7 +44,7 @@ h1{margin:17px 0 9px;font-size:clamp(48px,15vw,72px);line-height:.86;letter-spac
 </head>
 <body>
 <div id="game"></div>
-<div id="brand" class="hud">DEAD ZONE<small>آخرالزمان // بازسازی ۰۰۶</small></div>
+<div id="brand" class="hud">DEAD ZONE<small>آخرالزمان // بازسازی ۰۰۷</small></div>
 <div id="stats" class="hud"><div class="stat"><small>زامبی‌های ازبین‌رفته</small><b id="kills">00</b></div><div class="stat"><small>سطح خطر</small><b id="threat">LOW</b></div></div>
 <div id="objective" class="hud"><b>مأموریت</b><span>چهارراه را پاک‌سازی کن و زنده بمان.</span></div>
 <div id="health"><div class="kicker">وضعیت سلامت</div><div class="track"><div id="healthfill" class="fill"></div></div></div>
@@ -58,5 +58,5 @@ h1{margin:17px 0 9px;font-size:clamp(48px,15vw,72px);line-height:.86;letter-spac
 <script>
 (()=>{const box=document.getElementById('booterror');const show=e=>{box.textContent='ENGINE ERROR\\n'+e;box.style.display='block'};addEventListener('error',e=>show((e.message||'Unknown error')+'\\n'+(e.filename||'')+':'+(e.lineno||'?')));addEventListener('unhandledrejection',e=>show(String(e.reason||'Promise error')));document.getElementById('play').addEventListener('click',()=>setTimeout(()=>{if(!window.__deadZoneReady)show('Engine failed to initialize. Reload the page.');},1500));})();
 </script>
-<script type="module" src="./game.js"></script>
+<script type="module" src="./game.js?v=007"></script>
 </body></html>
