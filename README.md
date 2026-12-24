@@ -17,6 +17,11 @@ Serve this folder over HTTP (ES modules require a web server):
 - Desktop: WASD to move, Space to shoot, R to reload.
 - Tap/click the field to aim.
 
+## Build 002 update
+- Added layered field gear to the survivor silhouette: armored vest, shoulder plates, radio pack, straps, belt and sidearm detail.
+- Added distinct infected damage accents, glowing eyes, exposed-bone detail and more readable silhouettes.
+- Updated the service-worker cache version so installed copies can receive the new build.
+
 ## Prototype scope
 Isometric 3D scene, atmospheric fog and rain, procedural survivor/zombie meshes, basic pursuit AI, health/ammo/kills HUD, and touch controls.
 
