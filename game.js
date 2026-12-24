@@ -11,19 +11,24 @@ const WORLD=2600,ROAD=150,BLOCK=520,HALF=WORLD/2;
 let seed=731;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
 const palette=['#77766d','#77706a','#626b69','#827b6e','#656765','#777b72'];
 const buildings=[],props=[],cars=[];
-for(let gx=-2;gx<=2;gx++)for(let gy=-2;gy<=2;gy++){
- const bx=gx*BLOCK,by=gy*BLOCK;
- for(let sx of [-1,1])for(let sy of [-1,1]){
-  const x=bx+sx*185+rand(-18,18),y=by+sy*185+rand(-18,18);
-  const w=rand(190,245),h=rand(180,240);
-  buildings.push({x,y,w,h,color:palette[Math.floor(rnd()*palette.length)],roof:['#555c59','#64635b','#4e595a'][Math.floor(rnd()*3)],floors:2+Math.floor(rnd()*3),seed:rnd()*100});
- }
- for(let k=0;k<8;k++){
-  const side=k%4,x=bx+(side===0?-270:side===1?270:rand(-230,230)),y=by+(side===2?-270:side===3?270:rand(-230,230));
-  props.push({x,y,type:k%3===0?'tree':k%3===1?'lamp':'debris',size:rand(.8,1.3),seed:rnd()});
+// City grid: roads occupy every grid line; one non-overlapping parcel sits in each block.
+for(let gx=-3;gx<=2;gx++)for(let gy=-3;gy<=2;gy++){
+ const x=(gx+.5)*BLOCK,y=(gy+.5)*BLOCK;
+ const w=rand(250,292),h=rand(250,292);
+ buildings.push({x,y,w,h,color:palette[Math.floor(rnd()*palette.length)],roof:['#555c59','#64635b','#4e595a'][Math.floor(rnd()*3)],floors:2+Math.floor(rnd()*3),seed:rnd()*100});
+ // Street furniture stays on the sidewalk strips, never on a roof or in a building footprint.
+ for(const side of [-1,1]){
+  props.push({x:x+rand(-105,105),y:gy*BLOCK+side*(ROAD/2+18),type:rnd()>.48?'lamp':'tree',size:rand(.8,1.15),seed:rnd()});
+  props.push({x:gx*BLOCK+side*(ROAD/2+18),y:y+rand(-105,105),type:'debris',size:rand(.8,1.1),seed:rnd()});
  }
 }
-for(let i=0;i<34;i++)cars.push({x:rand(-HALF+100,HALF-100),y:rand(-HALF+100,HALF-100),a:rand(-Math.PI,Math.PI),color:['#555e5b','#686057','#4e5b61','#62544c'][i%4],seed:rnd()});
+// Abandoned cars are placed only in marked road lanes, aligned with the direction of traffic.
+for(let n=0;n<26;n++){
+ const vertical=n%2===0,roadIndex=Math.floor(rnd()*5)-2,segment=Math.floor(rnd()*5)-2;
+ const lane=(rnd()>.5?1:-1)*42,along=segment*BLOCK+rand(-185,185);
+ const x=vertical?roadIndex*BLOCK+lane:along,y=vertical?along:roadIndex*BLOCK+lane;
+ cars.push({x,y,a:vertical?0:Math.PI/2,color:['#555e5b','#686057','#4e5b61','#62544c'][n%4],seed:rnd()});
+}
 const player={x:0,y:0,a:0,hp:100,ammo:12,reserve:48,walk:0,inv:0};
 const zombies=[];function spawn(x,y,v=0){const open=findOpenSpawn(x,y);x=open.x;y=open.y;zombies.push({x,y,a:rand(-3,3),v,hp:v===2?5:3,speed:v===1?91:v===2?47:66,alive:true,walk:rand(0,8),hit:0})}
 for(let i=0;i<17;i++){const a=rnd()*Math.PI*2,r=rand(360,660);spawn(Math.cos(a)*r,Math.sin(a)*r,i%9===0?2:i%3===0?1:0)}
@@ -74,13 +79,13 @@ function roadTile(x,y){const s=BLOCK;ctx.fillStyle='#252b2d';ctx.fillRect(x-s/2,
  // asphalt cracks, patches, drain covers
  for(let i=0;i<9;i++){const px=x+Math.sin(i*12.7)*220,py=y+Math.cos(i*7.1)*220;ctx.strokeStyle=i%2?'#171d1f':'#515555';ctx.globalAlpha=.38;ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px+Math.sin(i*3.1)*22,py+18+(i%5)*3);ctx.lineTo(px+Math.cos(i*2.3)*38,py+34+(i%4)*4);ctx.stroke()}ctx.globalAlpha=1;
 }
-function drawBuilding(b){const x=b.x-camera.x+W/2,y=b.y-camera.y+H/2,w=b.w,h=b.h,near=Math.hypot(b.x-player.x,b.y-player.y)<205;ctx.save();ctx.globalAlpha=near?.22:1;
+function drawBuilding(b){const x=b.x-camera.x+W/2,y=b.y-camera.y+H/2,w=b.w,h=b.h,near=Math.hypot(b.x-player.x,b.y-player.y)<205;ctx.save();ctx.globalAlpha=1;
  // long soft cast shadow, walls and roof
  ctx.shadowColor='#080c0d';ctx.shadowBlur=22;ctx.shadowOffsetX=8;ctx.shadowOffsetY=16;ctx.fillStyle='#111719';rr(ctx,x-w/2,y-h/2,w,h,7);ctx.shadowColor='transparent';ctx.shadowBlur=0;ctx.shadowOffsetX=0;ctx.shadowOffsetY=0;
  ctx.fillStyle='#4b514e';ctx.fillRect(x-w/2+8,y-h/2+8,w,h);ctx.fillStyle=b.color;rr(ctx,x-w/2,y-h/2,w,h,6);
  const roof=ctx.createLinearGradient(x-w/2,y-h/2,x+w/2,y+h/2);roof.addColorStop(0,b.roof);roof.addColorStop(1,'#343c3b');ctx.fillStyle=roof;rr(ctx,x-w/2+7,y-h/2+7,w-14,h-14,4);
  // roof weathering and seams
- ctx.strokeStyle='#a5a394';ctx.globalAlpha*=.18;ctx.lineWidth=1;for(let k=1;k<5;k++){ctx.beginPath();ctx.moveTo(x-w/2+12,y-h/2+k*h/5);ctx.lineTo(x+w/2-12,y-h/2+k*h/5);ctx.stroke()}ctx.globalAlpha=near?.22:1;
+ ctx.strokeStyle='#a5a394';ctx.globalAlpha=.18;ctx.lineWidth=1;for(let k=1;k<5;k++){ctx.beginPath();ctx.moveTo(x-w/2+12,y-h/2+k*h/5);ctx.lineTo(x+w/2-12,y-h/2+k*h/5);ctx.stroke()}ctx.globalAlpha=near?.22:1;
  // rooftop equipment
  ctx.fillStyle='#252d2d';rr(ctx,x-w*.25,y-h*.25,w*.22,h*.2,4);ctx.fillStyle='#77807a';rr(ctx,x+w*.16,y-h*.3,w*.19,h*.16,3);ctx.fillStyle='#252c2c';rr(ctx,x+w*.2,y+h*.12,w*.13,h*.2,3);
  ctx.strokeStyle='#9e9c8b';ctx.lineWidth=2;ctx.strokeRect(x-w/2+10,y-h/2+10,w-20,h-20);
@@ -105,9 +110,47 @@ function drawHuman(o,isPlayer=false){const x=o.x-camera.x+W/2,y=o.y-camera.y+H/2
  if(isPlayer){ctx.fillStyle='#171d1e';rr(ctx,8,-2,5,15,2);ctx.fillStyle='#77817e';ctx.fillRect(9,-7,3,10);ctx.fillStyle='#e3b77b';ctx.fillRect(9,-10,3,3)}
  if(o.hit>0){ctx.strokeStyle='#e8b3a0';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,22,0,7);ctx.stroke()}
  ctx.restore()}
-function drawGround(){ctx.fillStyle='#343a3b';ctx.fillRect(0,0,W,H);const left=camera.x-W/2,top=camera.y-H/2;const gx0=Math.floor(left/BLOCK)-1,gx1=Math.ceil((left+W)/BLOCK)+1,gy0=Math.floor(top/BLOCK)-1,gy1=Math.ceil((top+H)/BLOCK)+1;
- for(let gx=gx0;gx<=gx1;gx++)for(let gy=gy0;gy<=gy1;gy++)roadTile(gx*BLOCK,gy*BLOCK);
- // blood stains remain on the pavement
+function drawGround(){
+ // Concrete city blocks first; roads and sidewalks are drawn as continuous grid lanes.
+ ctx.fillStyle='#77776d';ctx.fillRect(0,0,W,H);
+ const left=camera.x-W/2,top=camera.y-H/2;
+ const gx0=Math.floor(left/BLOCK)-1,gx1=Math.ceil((left+W)/BLOCK)+1,gy0=Math.floor(top/BLOCK)-1,gy1=Math.ceil((top+H)/BLOCK)+1;
+ // Block paving gives a visible parcel boundary around every building.
+ ctx.strokeStyle='#a5a394';ctx.lineWidth=2;ctx.globalAlpha=.22;
+ for(let gx=gx0;gx<=gx1;gx++)for(let gy=gy0;gy<=gy1;gy++){
+  const x=(gx+.5)*BLOCK-camera.x+W/2,y=(gy+.5)*BLOCK-camera.y+H/2;
+  ctx.strokeRect(x-ROAD/2-25,y-ROAD/2-25,BLOCK-ROAD+50,BLOCK-ROAD+50);
+ }
+ ctx.globalAlpha=1;
+ // Asphalt lanes run continuously through the map.
+ for(let k=gx0;k<=gx1;k++){
+  const x=k*BLOCK-camera.x+W/2;
+  ctx.fillStyle='#292f31';ctx.fillRect(x-ROAD/2,0,ROAD,H);
+  ctx.fillStyle='#555a57';ctx.fillRect(x-ROAD/2-24,0,24,H);ctx.fillRect(x+ROAD/2,0,24,H);
+  ctx.fillStyle='#d2c8a9';ctx.globalAlpha=.65;
+  ctx.fillRect(x-1,0,2,H);
+  ctx.globalAlpha=.8;
+  for(let y=-((camera.y-H/2)%110);y<H;y+=110){ctx.fillRect(x-ROAD/2+10,y,2,34);ctx.fillRect(x+ROAD/2-12,y,2,34)}
+  ctx.globalAlpha=1;
+  ctx.strokeStyle='#151b1d';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-ROAD/2,0);ctx.lineTo(x-ROAD/2,H);ctx.moveTo(x+ROAD/2,0);ctx.lineTo(x+ROAD/2,H);ctx.stroke();
+ }
+ for(let k=gy0;k<=gy1;k++){
+  const y=k*BLOCK-camera.y+H/2;
+  ctx.fillStyle='#292f31';ctx.fillRect(0,y-ROAD/2,W,ROAD);
+  ctx.fillStyle='#555a57';ctx.fillRect(0,y-ROAD/2-24,W,24);ctx.fillRect(0,y+ROAD/2,W,24);
+  ctx.fillStyle='#d2c8a9';ctx.globalAlpha=.65;ctx.fillRect(0,y-1,W,2);ctx.globalAlpha=.8;
+  for(let x=-((camera.x-W/2)%110);x<W;x+=110){ctx.fillRect(x,y-ROAD/2+10,34,2);ctx.fillRect(x,y+ROAD/2-12,34,2)}
+  ctx.globalAlpha=1;
+  ctx.strokeStyle='#151b1d';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,y-ROAD/2);ctx.lineTo(W,y-ROAD/2);ctx.moveTo(0,y+ROAD/2);ctx.lineTo(W,y+ROAD/2);ctx.stroke();
+ }
+ // Crosswalk bars at intersections make junctions unmistakable.
+ for(let gx=gx0;gx<=gx1;gx++)for(let gy=gy0;gy<=gy1;gy++){
+  const x=gx*BLOCK-camera.x+W/2,y=gy*BLOCK-camera.y+H/2;
+  ctx.fillStyle='#c9c4ad';ctx.globalAlpha=.58;
+  for(let n=-3;n<=3;n++){ctx.fillRect(x+n*12-3,y-ROAD/2+5,6,23);ctx.fillRect(x+n*12-3,y+ROAD/2-28,6,23);ctx.fillRect(x-ROAD/2+5,y+n*12-3,23,6);ctx.fillRect(x+ROAD/2-28,y+n*12-3,23,6)}
+  ctx.globalAlpha=1;
+ }
+ // Blood stains remain on the pavement.
  for(const b of blood){const x=b.x-camera.x+W/2,y=b.y-camera.y+H/2;ctx.fillStyle='#651e20';ctx.globalAlpha=.72;ctx.beginPath();ctx.ellipse(x,y,b.r,b.r*.6,-.3,0,7);ctx.fill();ctx.globalAlpha=1}
 }
 function draw(){ctx.setTransform(DPR,0,0,DPR,0,0);drawGround();const left=camera.x-W/2-150,right=camera.x+W/2+150,top=camera.y-H/2-150,bottom=camera.y+H/2+150;
