@@ -1,22 +1,22 @@
 # DEAD ZONE: APOCALYPSE
 
-Mobile-first 3D zombie survival prototype built with Three.js.
+Mobile-first 2.5D/3D zombie survival project.
 
-## Build 005 — mobile controls and city pass
-- Mobile controls are reversed as requested: the right-side stick moves the survivor.
-- Dragging on the left side aims; holding the touch fires automatically. There is no separate fire button or second aiming stick.
-- Expanded the playable street and city footprint, moved building rows farther from the road and widened player movement bounds.
-- Improved environmental lighting, shadow coverage, exposure and atmospheric fog.
-- Buildings intersecting the camera-to-player sightline are hidden together so they cannot cover the survivor.
-- Defeated zombies remain on the ground as persistent corpses.
-- Preserved reload, health, ammunition, kill counter, threat indicator and desktop WASD/mouse/Space/R controls.
-
-## Controls
-- Mobile: right stick moves; touch and drag on the left side to aim and fire; RELOAD button reloads.
+## Current mobile controls — GTA-style
+- One movement joystick on the right side.
+- One large hold-to-fire button on the left; holding it fires continuously.
+- The survivor fires in the direction they are facing. Moving changes facing direction; when stationary, the last facing direction is retained.
+- Reload remains a separate button.
 - Desktop: WASD moves, mouse aims, Space shoots, R reloads.
+- Movement joystick uses a small dead zone, pointer capture, and pointer cancellation handling to reduce accidental movement and stuck inputs.
 
-## Publish with GitHub Pages
-Use Settings → Pages → Deploy from a branch → main → /(root).
+## Development order
+1. Stabilize touch controls, movement, camera follow, combat and mobile performance.
+2. Replace procedural-looking city/character assets with authored textured assets and improved lighting.
+3. Add zombie archetypes and behavior.
+4. Add selected enterable interiors and their loot.
+5. Add scavenging, weapons, ammunition, equipment progression, health/medkits and temporary safe spots.
+6. Add random missions, day/night, weather, audio and persistence/performance limits for corpses and destructible props.
 
-## Prototype scope and limitations
-This is still a prototype, not a finished AAA production. Character and environment assets are currently procedural Three.js geometry. High-end character models, authored zombie rigs and animation, detailed environment assets, navigation mesh, audio and mission progression remain future milestones. Three.js is loaded from jsDelivr, so an internet connection is required on first load.
+## Current limitations
+The current scene remains an early prototype using procedural Three.js geometry and generated textures. It is not yet a finished production game. Real authored 3D assets, interior scenes, audio, mission progression and persistent save/load are future milestones.
