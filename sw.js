@@ -1,4 +1,4 @@
-const CACHE = "dead-zone-rebuild-003";
+const CACHE = "dead-zone-rebuild-004";
 self.addEventListener("install", event => {
   self.skipWaiting();
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(["./", "./index.html", "./game.js", "./manifest.webmanifest"])));
