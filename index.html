@@ -33,6 +33,8 @@ h1{font-size:clamp(42px,13vw,68px);line-height:.88;letter-spacing:.07em;margin:1
 #play{border:1px solid #d15a5b;background:linear-gradient(135deg,#a52e34,#581c23);color:white;padding:15px 28px;border-radius:5px;font-weight:900;letter-spacing:.16em;font-size:10px}
 #hint{position:fixed;z-index:4;bottom:8px;left:50%;transform:translateX(-50%);font-size:8px;color:#becfd566;white-space:nowrap;pointer-events:none}
 @media(min-width:800px){#movestick{width:124px;height:124px;bottom:28px;right:28px}.nub{width:46px;height:46px}#reload{right:168px;bottom:132px}}
+
+#booterror{display:none;position:fixed;z-index:20;left:16px;right:16px;bottom:22px;padding:14px;background:#260e12;border:1px solid #d15a5b;border-radius:8px;color:#ffe4e4;font:12px/1.6 system-ui;white-space:pre-wrap;text-align:left}
 </style>
 </head>
 <body>
@@ -46,5 +48,9 @@ h1{font-size:clamp(42px,13vw,68px);line-height:.88;letter-spacing:.07em;margin:1
 <div id="controls"><div id="aimzone" aria-label="Drag to aim and fire"></div><div id="movestick" class="joystick"><div id="movenub" class="nub"></div><span class="sticklabel">MOVE</span></div><button id="reload">RELOAD</button></div>
 <div id="hint">LEFT SIDE: AIM + AUTO FIRE &nbsp; • &nbsp; RIGHT STICK: MOVE &nbsp; • &nbsp; RELOAD</div>
 <div id="start"><div class="card"><div class="eyebrow">A CITY WITHOUT TOMORROW</div><h1>DEAD<br>ZONE</h1><div class="sub">APOCALYPSE // SURVIVAL</div><p class="copy">The quarantine line has fallen. Your extraction team is gone. Keep moving, conserve ammunition, and do not let them surround you.</p><button id="play">ENTER THE QUARANTINE</button></div></div>
+<div id="booterror" role="alert"></div>
+<script>
+(()=>{const box=document.getElementById('booterror');const show=(s)=>{box.textContent='ENGINE START ERROR\\n'+s+'\\nPlease send a screenshot of this message.';box.style.display='block';};window.addEventListener('error',e=>show(e.message||'Script loading failed'));window.addEventListener('unhandledrejection',e=>show(String(e.reason||'Module loading failed')));document.getElementById('play').addEventListener('click',()=>setTimeout(()=>{if(!window.__deadZoneReady)show('Game engine did not finish loading. Check the internet connection and reload the page.');},1200));})();
+</script>
 <script type="module" src="./game.js"></script>
 </body></html>
