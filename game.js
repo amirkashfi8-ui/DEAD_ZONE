@@ -34,9 +34,9 @@ for(let k=-5;k<=4;k++)for(let n=-4;n<=4;n++){
 }
 const player={x:0,y:0,a:0,hp:100,ammo:12,reserve:48,invuln:0};
 const weapons=[
- {id:'pistol',name:'SIDEARM // 9MM',magSize:12,ammo:12,reserve:48,damage:1,rate:.24,pellets:1,spread:.012,range:650,reload:1.05},
- {id:'shotgun',name:'SHOTGUN // 12G',magSize:6,ammo:6,reserve:24,damage:1,rate:.72,pellets:6,spread:.19,range:390,reload:1.45},
- {id:'smg',name:'SMG // 9MM',magSize:30,ammo:30,reserve:120,damage:1,rate:.085,pellets:1,spread:.045,range:540,reload:1.3}
+ {id:'pistol',name:'کلت ۹ میلی‌متری',magSize:12,ammo:12,reserve:48,damage:1,rate:.24,pellets:1,spread:.012,range:650,reload:1.05},
+ {id:'shotgun',name:'شاتگان',magSize:6,ammo:6,reserve:24,damage:1,rate:.72,pellets:6,spread:.19,range:390,reload:1.45},
+ {id:'smg',name:'مسلسل سبک',magSize:30,ammo:30,reserve:120,damage:1,rate:.085,pellets:1,spread:.045,range:540,reload:1.3}
 ];
 let weaponIndex=0;
 function currentWeapon(){return weapons[weaponIndex]}
@@ -58,7 +58,7 @@ let camX=0,camY=0,last=performance.now(),elapsed=0,toastTime=0;
 function toast(s){$('toast').textContent=s;$('toast').style.opacity=1;toastTime=1.15}
 function updateAmmo(){const w=currentWeapon();$('ammoCount').innerHTML=player.ammo+' <span>/ '+player.reserve+'</span>';$('weaponName').textContent=w.name}
 function switchWeapon(){if(!started||dead||reloadTime)return;weaponIndex=(weaponIndex+1)%weapons.length;syncWeapon();toast(currentWeapon().name)}
-function reload(){const w=currentWeapon();if(!started||dead||reloadTime||player.ammo>=w.magSize||player.reserve<=0)return;reloadTime=w.reload;toast('RELOADING')}
+function reload(){const w=currentWeapon();if(!started||dead||reloadTime||player.ammo>=w.magSize||player.reserve<=0)return;reloadTime=w.reload;toast('خشاب‌گذاریING')}
 function rayBoxDistance(ox,oy,dx,dy,max,b){let lo=0,hi=max;for(const [o,d,min,edge] of [[ox,dx,b.x-b.w/2,b.x+b.w/2],[oy,dy,b.y-b.h/2,b.y+b.h/2]]){if(Math.abs(d)<1e-8){if(o<min||o>edge)return Infinity;continue}let a=(min-o)/d,z=(edge-o)/d;if(a>z)[a,z]=[z,a];lo=Math.max(lo,a);hi=Math.min(hi,z);if(lo>hi)return Infinity}return lo>=0&&lo<=max?lo:Infinity}
 function rayCarDistance(ox,oy,dx,dy,max,c){const ca=Math.cos(-c.a),sa=Math.sin(-c.a),rx=ox-c.x,ry=oy-c.y,localX=rx*ca-ry*sa,localY=rx*sa+ry*ca,ldx=dx*ca-dy*sa,ldy=dx*sa+dy*ca;return rayBoxDistance(localX,localY,ldx,ldy,max,{x:0,y:0,w:48,h:86})}
 function firstWorldBlock(ox,oy,dx,dy,max){let nearest=max;for(const b of buildings){if(Math.abs(b.x-ox)>max+b.w||Math.abs(b.y-oy)>max+b.h)continue;nearest=Math.min(nearest,rayBoxDistance(ox,oy,dx,dy,nearest,b))}for(const c of cars){if(Math.abs(c.x-ox)>max+50||Math.abs(c.y-oy)>max+50)continue;nearest=Math.min(nearest,rayCarDistance(ox,oy,dx,dy,nearest,c))}return nearest}
@@ -68,7 +68,7 @@ $('play').addEventListener('click',()=>{started=true;$('start').style.display='n
 $('reload').addEventListener('pointerdown',e=>{e.preventDefault();reload()});
 $('weapon').addEventListener('pointerdown',e=>{e.preventDefault();switchWeapon()});
 syncWeapon();
-addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space'){e.preventDefault();shoot()}if(e.code==='KeyR')reload();if(e.code==='KeyQ')switchWeapon()});
+addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space'){e.preventDefault();shoot()}if(e.code==='KeyR')reload()});
 addEventListener('keyup',e=>keys[e.code]=false);
 const stick=$('stick'),nub=$('nub');let stickId=null;
 function setStick(e){const r=stick.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,rad=r.width*.35,len=hypot(dx,dy),scale=len>rad?rad/len:1;let x=dx/rad*scale,y=dy/rad*scale,m=hypot(x,y);if(m<.1)x=y=0;else{const k=(m-.1)/(.9*m);x*=k;y*=k}moveX=x;moveY=y;nub.style.left=(50+x*35)+'%';nub.style.top=(50+y*35)+'%'}
